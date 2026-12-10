@@ -1,14 +1,18 @@
 // Walks a real browser through the add-on in a real SuiteCRM 8 and saves the README's screenshots to out/, numbered
-// in the order of the story: install in the Module Loader, subscribe, test, change records, fail, send again, remove.
-// Everything is done on the screens, as an administrator does it; only konnek is not real: a MockServer, which this
-// script tells how to answer. Started by tests/Screenshots/ScreenshotsTest.php, which hands it the three addresses and the name of the zip.
+// in the order of the story: install in the Module Loader, subscribe, test, change records, fail, send again, update,
+// move the subscriptions to a new SuiteCRM, remove. Everything is done on the screens, as an administrator does it;
+// only konnek is not real: a MockServer, which this script tells how to answer. Started by
+// tests/Screenshots/ScreenshotsTest.php, once for each PHASE, which hands it the addresses and the names of the zips.
+// The test runs konnek-webhooks-settings.sh between the phases; the terminal pictures show what it printed.
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 
 const CRM = process.env.SUITECRM_URL;
 const MOCKSERVER = process.env.MOCKSERVER_URL;
 const KONNEK_ADDRESS = process.env.KONNEK_ADDRESS;
 const ZIP = process.env.ADDON_ZIP;
+const UPDATE_ZIP = process.env.ADDON_UPDATE_ZIP;
+const PHASE = process.env.PHASE;
 const OUT = 'out';
 // Made-up values; the form shows both as dots.
 const KEY = 'demo-key-for-the-screenshots';
@@ -147,136 +151,194 @@ async function awaitTidyGrid(id) {
     await awaitNoStyleAsText(id);
 }
 
-// --- Install in the Module Loader -----------------------------------------------------------------------------
-console.log('install');
-await signIn();
-await openFromAdmin('Module Loader');
-await screen.locator('[name=upgrade_zip]').setInputFiles(ZIP);
-await shot('01-module-loader-upload');
-await screen.locator('[value=Upload]').click();
-await screen.locator('[name=btn_mode][value=Install]').waitFor();
-await awaitTidyGrid('patch_downloads');
-await shot('02-module-loader-install');
-await screen.locator('[name=btn_mode][value=Install]').click();
-await screen.locator('[value=Commit]').waitFor();
-await shot('03-module-loader-commit');
-await screen.locator('[value=Commit]').click();
-await screen.locator("[value='Back to Module Loader']").click();
-await screen.locator('[id=installed_grid]').filter({ hasText: 'konnek webhooks' }).waitFor();
-await awaitNoStyleAsText('installed_grid');
-await shot('04-module-loader-installed');
-
-// --- The konnek section in Admin ------------------------------------------------------------------------------
-console.log('admin');
-await openAdmin({ afresh: true });
-await adminEntry('Webhook subscriptions').waitFor();
-await shot('05-admin-konnek-section');
-
-// --- A subscription -------------------------------------------------------------------------------------------
-console.log('subscription');
-await adminEntry('Webhook subscriptions').click();
-await screen.locator('[id=no_subscriptions]').waitFor();
-await shot('06-subscriptions-empty');
-await screen.locator('[id=create_subscription]').click();
-await screen.locator('[id=name]').fill('New leads');
-await screen.locator('[id=module_name]').selectOption('Leads');
-await screen.locator('[id=events]').selectOption(['created', 'updated']);
-await screen.locator('[id=address]').fill(KONNEK_ADDRESS);
-await screen.locator('[id=key_value]').fill(KEY);
-await screen.locator('[id=signing_secret]').fill(SIGNING_SECRET);
-if (!(await screen.locator('[id=active]').isChecked())) {
-    throw new Error('Active is not ticked on a new subscription');
+/** A terminal as an administrator sees it: the text the test saved, its command lines ($ ...) typed, the rest printed. */
+async function terminalShot(name, file) {
+    const html = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const lines = readFileSync(`terminal/${file}`, 'utf8')
+        .trimEnd()
+        .split('\n')
+        .map((line) => (line.startsWith('$ ') ? `<b><i>$</i> ${html(line.slice(2))}</b>` : html(line)));
+    await page.setContent(`<style>
+        body { margin: 0; }
+        pre { margin: 0; padding: 22px 26px; width: 880px; box-sizing: content-box; white-space: pre-wrap;
+              background: #1e1f24; color: #d6d8dd; font: 17px/1.5 'DejaVu Sans Mono', monospace; }
+        b { color: #ffffff; font-weight: normal; }
+        i { color: #7fd48a; font-style: normal; }
+    </style><pre>${lines.join('\n')}</pre>`);
+    await page.locator('pre').screenshot({ path: `${OUT}/${name}.png` });
+    console.log(`  ${name}.png`);
 }
-await screen.locator('body').evaluate(() => document.activeElement.blur());
-await shot('07-subscription-form');
-await screen.locator('[id=SAVE]').first().click();
-await screen.locator('[id=send_test]').waitFor();
-await shot('08-subscription-saved');
 
-// --- The edit form: the saved key and signing secret do not come back, and empty fields keep them --------------
-console.log('edit form');
-await screen.locator('[id=tab-actions] > a').click();
-await screen.locator('[id=edit_button]').click();
-await screen.locator('[id=key_value_hint]').waitFor();
-for (const field of ['key_value', 'signing_secret']) {
-    if ((await screen.locator(`[id=${field}]`).inputValue()) !== '') {
-        throw new Error(`the edit form sent the saved ${field} back to the browser`);
+/** From the install in the Module Loader to the update, with the add-on at work in between. */
+async function walk() {
+    // --- Install in the Module Loader -----------------------------------------------------------------------------
+    console.log('install');
+    await signIn();
+    await openFromAdmin('Module Loader');
+    await screen.locator('[name=upgrade_zip]').setInputFiles(ZIP);
+    await shot('01-module-loader-upload');
+    await screen.locator('[value=Upload]').click();
+    await screen.locator('[name=btn_mode][value=Install]').waitFor();
+    await awaitTidyGrid('patch_downloads');
+    await shot('02-module-loader-install');
+    await screen.locator('[name=btn_mode][value=Install]').click();
+    await screen.locator('[value=Commit]').waitFor();
+    await shot('03-module-loader-commit');
+    await screen.locator('[value=Commit]').click();
+    await screen.locator("[value='Back to Module Loader']").click();
+    await screen.locator('[id=installed_grid]').filter({ hasText: 'konnek webhooks' }).waitFor();
+    await awaitNoStyleAsText('installed_grid');
+    await shot('04-module-loader-installed');
+
+    // --- The konnek section in Admin ------------------------------------------------------------------------------
+    console.log('admin');
+    await openAdmin({ afresh: true });
+    await adminEntry('Webhook subscriptions').waitFor();
+    await shot('05-admin-konnek-section');
+
+    // --- A subscription -------------------------------------------------------------------------------------------
+    console.log('subscription');
+    await adminEntry('Webhook subscriptions').click();
+    await screen.locator('[id=no_subscriptions]').waitFor();
+    await shot('06-subscriptions-empty');
+    await screen.locator('[id=create_subscription]').click();
+    await screen.locator('[id=name]').fill('New leads');
+    await screen.locator('[id=module_name]').selectOption('Leads');
+    await screen.locator('[id=events]').selectOption(['created', 'updated']);
+    await screen.locator('[id=address]').fill(KONNEK_ADDRESS);
+    await screen.locator('[id=key_value]').fill(KEY);
+    await screen.locator('[id=signing_secret]').fill(SIGNING_SECRET);
+    if (!(await screen.locator('[id=active]').isChecked())) {
+        throw new Error('Active is not ticked on a new subscription');
     }
+    await screen.locator('body').evaluate(() => document.activeElement.blur());
+    await shot('07-subscription-form');
+    await screen.locator('[id=SAVE]').first().click();
+    await screen.locator('[id=send_test]').waitFor();
+    await shot('08-subscription-saved');
+
+    // --- The edit form: the saved key and signing secret do not come back, and empty fields keep them --------------
+    console.log('edit form');
+    await screen.locator('[id=tab-actions] > a').click();
+    await screen.locator('[id=edit_button]').click();
+    await screen.locator('[id=key_value_hint]').waitFor();
+    for (const field of ['key_value', 'signing_secret']) {
+        if ((await screen.locator(`[id=${field}]`).inputValue()) !== '') {
+            throw new Error(`the edit form sent the saved ${field} back to the browser`);
+        }
+    }
+    await shot('09-subscription-edit-form');
+    await screen.locator('[id=SAVE]').first().click();
+    await screen.locator('[id=send_test]').waitFor();
+
+    // --- The test message -----------------------------------------------------------------------------------------
+    console.log('test message');
+    await konnekAnswers(202);
+    await screen.locator('[id=send_test]').click();
+    await screen.locator('[id=test_result]').filter({ hasText: 'konnek accepted the test message.' }).waitFor();
+    await shot('10-test-message-accepted');
+    await konnekAnswers(401);
+    await screen.locator('[id=send_test]').click();
+    await screen.locator('[id=test_result]').filter({ hasText: 'did not accept the key or signing secret' }).waitFor();
+    await shot('11-test-message-refused');
+    await konnekAnswers(202);
+
+    await openFromAdmin('Webhook subscriptions');
+    await screen.locator('a').filter({ hasText: 'New leads' }).first().waitFor();
+    await shot('12-subscriptions-list');
+
+    // --- A record changes -----------------------------------------------------------------------------------------
+    console.log('records');
+    const annaBerg = await createLead('Anna', 'Berg', 'Berg Elektro GmbH', '030 1234567');
+    // The counts under Relationships fill in a moment after the lead shows.
+    await page.waitForTimeout(1500);
+    await shot('13-lead-created');
+    await openDeliveries();
+    await awaitDelivery('Anna Berg', 'Sent');
+    await shot('14-deliveries-sent');
+
+    await page.goto(annaBerg);
+    await editButton().click();
+    await leadField('title').fill('Managing director');
+    await saveButton().click();
+    await editButton().waitFor();
+    await openDeliveries();
+    await awaitDelivery('Anna Berg', 'Updated', 'Sent');
+
+    // --- A delivery that fails, and sending it again --------------------------------------------------------------
+    console.log('failed delivery');
+    await konnekAnswers(401);
+    await createLead('Tom', 'Weber', 'Weber Haustechnik', '030 7654321');
+    await openDeliveries();
+    await awaitDelivery('Tom Weber', 'Failed');
+    await openAdmin({ afresh: true });
+    await adminEntry('Webhook deliveries (1 failed)').waitFor();
+    await shot('15-admin-failed-count');
+    await adminEntry('Webhook deliveries (1 failed)').click();
+    await screen.locator('[id=deliveries_title]').waitFor();
+    await shot('16-deliveries-failed');
+
+    // konnek takes three seconds to answer, so the list still says Waiting when the picture is taken.
+    await konnekAnswers(202, 3);
+    await screen.locator('[data-delivery]').filter({ hasText: 'Tom Weber' }).locator('[data-field=send_again]').click();
+    await screen.locator('[id=sending_again]').waitFor();
+    await shot('17-deliveries-sending-again');
+    await awaitDelivery('Tom Weber', 'Sent');
+    await shot('18-deliveries-sent-again');
+
+    // --- Settings -------------------------------------------------------------------------------------------------
+    console.log('settings');
+    await openFromAdmin('Webhook settings');
+    await screen.locator('[id=timeout_seconds]').waitFor();
+    await shot('19-settings');
+
+    // --- Update to a newer version: the zip goes over the installed add-on, no uninstall -------------------------
+    console.log('update');
+    await openFromAdmin('Module Loader');
+    await screen.locator('[name=upgrade_zip]').setInputFiles(UPDATE_ZIP);
+    await screen.locator('[value=Upload]').click();
+    await screen.locator('[name=btn_mode][value=Install]').waitFor();
+    await awaitTidyGrid('patch_downloads');
+    await shot('20-module-loader-update-upload');
+    await screen.locator('[name=btn_mode][value=Install]').click();
+    await screen.locator('[value=Commit]').waitFor();
+    await shot('21-module-loader-update-ready');
+    await screen.locator('[value=Commit]').click();
+    await screen.locator("[value='Back to Module Loader']").click();
+    await screen.locator('[id=installed_grid] tr').filter({ hasText: 'konnek webhooks' }).filter({ hasText: '0.0.1' }).waitFor();
+    await awaitNoStyleAsText('installed_grid');
+    await shot('22-module-loader-updated');
 }
-await shot('09-subscription-edit-form');
-await screen.locator('[id=SAVE]').first().click();
-await screen.locator('[id=send_test]').waitFor();
 
-// --- The test message -----------------------------------------------------------------------------------------
-console.log('test message');
-await konnekAnswers(202);
-await screen.locator('[id=send_test]').click();
-await screen.locator('[id=test_result]').filter({ hasText: 'konnek accepted the test message.' }).waitFor();
-await shot('10-test-message-accepted');
-await konnekAnswers(401);
-await screen.locator('[id=send_test]').click();
-await screen.locator('[id=test_result]').filter({ hasText: 'did not accept the key or signing secret' }).waitFor();
-await shot('11-test-message-refused');
-await konnekAnswers(202);
+/** The move to a new SuiteCRM: the two terminals of the test's script runs, and the subscriptions that arrived. */
+async function backup() {
+    await terminalShot('23-export-script', 'export.txt');
+    await terminalShot('24-import-script', 'import.txt');
+    console.log('imported');
+    await signIn();
+    await openFromAdmin('Webhook subscriptions');
+    await screen.locator('a').filter({ hasText: 'New contacts' }).first().waitFor();
+    await shot('25-imported-subscriptions');
+}
 
-await openFromAdmin('Webhook subscriptions');
-await screen.locator('a').filter({ hasText: 'New leads' }).first().waitFor();
-await shot('12-subscriptions-list');
+/** Removing the add-on; it comes after the export, which needs the add-on installed. */
+async function uninstall() {
+    await signIn();
+    console.log('uninstall');
+    await openFromAdmin('Module Loader');
+    await screen.locator('[id=installed_grid] tr').filter({ hasText: 'konnek webhooks' }).locator('[value=Uninstall]').click();
+    await screen.locator('[value=Commit]').waitFor();
+    await shot('26-module-loader-uninstall');
+    await screen.locator('[value=Commit]').click();
+    await screen.locator("[value='Back to Module Loader']").click();
+    await screen.locator('[id=installed_grid] tr').filter({ hasText: 'konnek webhooks' }).waitFor({ state: 'detached' });
+}
 
-// --- A record changes -----------------------------------------------------------------------------------------
-console.log('records');
-const annaBerg = await createLead('Anna', 'Berg', 'Berg Elektro GmbH', '030 1234567');
-// The counts under Relationships fill in a moment after the lead shows.
-await page.waitForTimeout(1500);
-await shot('13-lead-created');
-await openDeliveries();
-await awaitDelivery('Anna Berg', 'Sent');
-await shot('14-deliveries-sent');
-
-await page.goto(annaBerg);
-await editButton().click();
-await leadField('title').fill('Managing director');
-await saveButton().click();
-await editButton().waitFor();
-await openDeliveries();
-await awaitDelivery('Anna Berg', 'Updated', 'Sent');
-
-// --- A delivery that fails, and sending it again --------------------------------------------------------------
-console.log('failed delivery');
-await konnekAnswers(401);
-await createLead('Tom', 'Weber', 'Weber Haustechnik', '030 7654321');
-await openDeliveries();
-await awaitDelivery('Tom Weber', 'Failed');
-await openAdmin({ afresh: true });
-await adminEntry('Webhook deliveries (1 failed)').waitFor();
-await shot('15-admin-failed-count');
-await adminEntry('Webhook deliveries (1 failed)').click();
-await screen.locator('[id=deliveries_title]').waitFor();
-await shot('16-deliveries-failed');
-
-// konnek takes three seconds to answer, so the list still says Waiting when the picture is taken.
-await konnekAnswers(202, 3);
-await screen.locator('[data-delivery]').filter({ hasText: 'Tom Weber' }).locator('[data-field=send_again]').click();
-await screen.locator('[id=sending_again]').waitFor();
-await shot('17-deliveries-sending-again');
-await awaitDelivery('Tom Weber', 'Sent');
-await shot('18-deliveries-sent-again');
-
-// --- Settings -------------------------------------------------------------------------------------------------
-console.log('settings');
-await openFromAdmin('Webhook settings');
-await screen.locator('[id=timeout_seconds]').waitFor();
-await shot('19-settings');
-
-// --- Remove the add-on ----------------------------------------------------------------------------------------
-console.log('uninstall');
-await openFromAdmin('Module Loader');
-await screen.locator('[id=installed_grid] tr').filter({ hasText: 'konnek webhooks' }).locator('[value=Uninstall]').click();
-await screen.locator('[value=Commit]').waitFor();
-await shot('20-module-loader-uninstall');
-await screen.locator('[value=Commit]').click();
-await screen.locator("[value='Back to Module Loader']").click();
-await screen.locator('[id=installed_grid] tr').filter({ hasText: 'konnek webhooks' }).waitFor({ state: 'detached' });
+const phases = { walk, backup, uninstall };
+if (!phases[PHASE]) {
+    throw new Error(`unknown PHASE: ${PHASE}`);
+}
+await phases[PHASE]();
 
 await browser.close();
 console.log('done');

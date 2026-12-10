@@ -1,7 +1,8 @@
 #!/bin/bash
 # Makes the screenshots the README shows: a real browser (Playwright's official image, Chromium) walks through the
 # add-on in a real SuiteCRM 8 - installs it in the Module Loader, subscribes, tests, changes records, fails, sends again,
-# removes it - with a MockServer standing in for konnek. The PNG files land in docs/screenshots/, numbered in story order.
+# updates it, exports the subscriptions and imports them into a second SuiteCRM, removes it - with a MockServer standing
+# in for konnek. The PNG files land in docs/screenshots/, numbered in story order.
 # Usage: make-screenshots.sh
 # Only Docker is needed, as for run-integration-tests.sh, which this script runs: the same stack, started by
 # tests/Screenshots/ScreenshotsTest.php, which tests/Integration (the default PHPUnit run) does not include.
@@ -32,7 +33,13 @@ EXPECTED=(
     17-deliveries-sending-again
     18-deliveries-sent-again
     19-settings
-    20-module-loader-uninstall
+    20-module-loader-update-upload
+    21-module-loader-update-ready
+    22-module-loader-updated
+    23-export-script
+    24-import-script
+    25-imported-subscriptions
+    26-module-loader-uninstall
 )
 
 # No picture of an earlier run may stand in for one this run did not take.

@@ -248,6 +248,15 @@ Install the newer zip over the installed one. **Do not uninstall first.**
 2. In **Admin › Module Loader** choose the file, click **Upload**, then **Install**, then **Commit**, as in
    [Install the add-on](#1-install-the-add-on).
 
+   ![The Module Loader after the upload of a newer zip: konnek webhooks 0.0.0 is installed, and the uploaded 0.0.1 is listed below with an Install button](docs/screenshots/20-module-loader-update-upload.png)
+
+   ![The Ready To Install screen of the update, with the Commit and Cancel buttons](docs/screenshots/21-module-loader-update-ready.png)
+
+Afterwards the list of installed extensions shows the new version with **Uninstall** still offered. The old version
+stays in the list as history, without buttons.
+
+![The Module Loader's list of installed extensions after the update: konnek webhooks 0.0.1 with Uninstall and Disable, and 0.0.0 below it without buttons](docs/screenshots/22-module-loader-updated.png)
+
 SuiteCRM does not call this an update: the page says "Ready To Install", as for a first install. It treats the zip as
 an update when its version is higher than the installed one. A zip with the same or a lower version is not taken as
 an update.
@@ -298,6 +307,19 @@ bash konnek-webhooks-settings.sh import subscriptions.json --container <containe
 
 (In a container the folder is `/var/www/html` unless you give `--suitecrm-root`.)
 
+Moving two subscriptions from the old SuiteCRM to the new one, each in a container called `suitecrm`. On the old
+server you export; the script says again that the file holds secrets. The picture then shows the file with the key and
+signing secret values hidden; in your file they are readable.
+
+![A terminal: the export command prints the warning that the file holds live keys and signing secrets, and subscriptions.json lists two subscriptions with their key and signing secret hidden in the picture](docs/screenshots/23-export-script.png)
+
+On the new server, with the add-on installed, you import. Running the same import again creates nothing, because both
+subscriptions are there.
+
+![A terminal: the import command prints "created 2, skipped 0"; the same command again prints "created 0, skipped 2"](docs/screenshots/24-import-script.png)
+
+![The Webhook subscriptions list of the new SuiteCRM after the import: New leads and New contacts](docs/screenshots/25-imported-subscriptions.png)
+
 #### With the scripts in the add-on (versions after 1.0.0)
 
 The same two scripts are installed with the add-on. Run them on the SuiteCRM server as the web server user (often
@@ -326,7 +348,7 @@ screen; `import_subscriptions.php -` reads the file from the standard input.
 1. Open **Admin › Module Loader**, find **konnek webhooks** in the list of installed extensions and click **Uninstall**.
 2. SuiteCRM says "Ready To Uninstall". Click **Commit**.
 
-![The Ready To Uninstall screen with the Commit and Cancel buttons](docs/screenshots/20-module-loader-uninstall.png)
+![The Ready To Uninstall screen with the Commit and Cancel buttons](docs/screenshots/26-module-loader-uninstall.png)
 
 SuiteCRM then sends no more messages. **Uninstalling deletes the add-on's data without asking**: the add-on's
 tables are removed, so every subscription (with its key and signing secret) and the whole delivery list are gone.
@@ -371,7 +393,9 @@ Every push to `main` also scans for secrets, runs these tests and builds the zip
 `bash make-screenshots.sh` takes the pictures of [How to use it](#how-to-use-it) again: a real browser (Playwright's
 Chromium, in Docker) walks through the add-on in a real SuiteCRM 8, with the same MockServer standing in for konnek,
 and writes the PNG files to `docs/screenshots/`. It installs the add-on in the Module Loader, so those pictures are
-real too. Only Docker is needed. It is not part of the default test run. Commit the new pictures when the add-on's
+real too. So are the terminals: the test runs `konnek-webhooks-settings.sh` against two SuiteCRMs, and the browser
+draws what it printed (container ids and folders are replaced by `suitecrm` and the file name; the key and signing
+secret values in the picture of the exported file are hidden). Only Docker is needed. It is not part of the default test run. Commit the new pictures when the add-on's
 screens change.
 
 ## Release
