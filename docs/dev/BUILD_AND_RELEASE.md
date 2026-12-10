@@ -44,7 +44,7 @@ To add a check: put the tool in `require-dev`, put its config in the repository 
 
 | Job | Runs | Needs |
 |---|---|---|
-| `build` | The build, release-version and release-bump selftests; `bash build-suitecrm-webhooks.sh`; uploads the zip as an artifact | none |
+| `build` | The build, release-version, release-bump and settings-script selftests; `bash build-suitecrm-webhooks.sh` and `bash build-settings-script.sh`; uploads the zip and the settings script as an artifact | none |
 | `secrets` | `scan-secrets_selftest.sh` and `scan-secrets.sh` over the full history (`fetch-depth: 0`) | none |
 | `check` | `bash check.sh`, with `target/suitecrm-legacy` cached by the hash of `run-integration-tests.sh` | none |
 | `integration` | `bash run-integration-tests.sh` | none |
@@ -89,7 +89,7 @@ Write each commit message in [Conventional Commits](https://www.conventionalcomm
 | `fix:` | patch |
 | only `docs:`, `chore:`, `test:`, `ci:`, `refactor:` and the like | no release |
 
-Then `release-version.sh <bump>` writes the new version and today's UTC date into the `'version'` and `'published_date'` lines of `suitecrm-webhooks/manifest.php`, and nothing else. It does so in the job's own checkout only: `main` takes changes only through pull requests, so the job commits nothing. It builds the zip from that checkout and creates the tag `vX.Y.Z` and a GitHub release with the zip and generated notes through the API (`gh release create --target <commit>`). The first release is `1.0.0`. In the repository both lines keep their placeholder (`0.0.0`); never edit them by hand.
+Then `release-version.sh <bump>` writes the new version and today's UTC date into the `'version'` and `'published_date'` lines of `suitecrm-webhooks/manifest.php`, and nothing else. It does so in the job's own checkout only: `main` takes changes only through pull requests, so the job commits nothing. It builds the zip from that checkout and creates the tag `vX.Y.Z` and a GitHub release with the zip `suitecrm-webhooks-X.Y.Z.zip`, the script `konnek-webhooks-settings.sh` and generated notes through the API (`gh release create --target <commit>`). The first release is `1.0.0`. In the repository both lines keep their placeholder (`0.0.0`); never edit them by hand.
 
 | Rule | Enforced by |
 |---|---|
@@ -99,3 +99,5 @@ Then `release-version.sh <bump>` writes the new version and today's UTC date int
 | A breaking change is marked `!` or with a `BREAKING CHANGE:` footer, and the maintainer confirms it first. | review only |
 | The release commit does not start a new CI run (it is pushed with the workflow's own token). | `build.yml` comment on the `release` job |
 | The zip has `manifest.php` at its root, and the build refuses a folder without one. | `build-suitecrm-webhooks_selftest.sh` |
+| The zip's file name carries the manifest's version (`suitecrm-webhooks-1.0.1.zip`; a build from the repository gives `suitecrm-webhooks-0.0.0.zip`), and the build refuses a manifest without a `'version'` line. SuiteCRM deletes the previous package file by name when a newer version is installed over it: with one fixed name it would delete the new file, and the add-on could no longer be uninstalled. | `build-suitecrm-webhooks_selftest.sh`; `tests/Integration/UpgradeTest.php` |
+| The release carries `konnek-webhooks-settings.sh`: `konnek-webhooks-settings.sh` with the add-on's export and import PHP appended after a `__PAYLOAD__` line. The PHP is read from `suitecrm-webhooks/include/` at build time and never copied by hand. | `build-settings-script_selftest.sh`; `tests/Integration/SettingsScriptTest.php` runs the built script; `build.yml` jobs `build` and `release` |

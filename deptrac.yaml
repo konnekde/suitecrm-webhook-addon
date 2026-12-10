@@ -3,7 +3,9 @@
 #   Core         the add-on's logic in include/ works on the beans but names no controller or view (the SuiteCRM
 #                screens depend on it, never the other way round), and reads no request input: it is handed the values.
 #   Hooks        the hook registry, the one piece of Core a bean (and the uninstall script) may name.
-#   Bean         the entities name the hook registry and SuiteCRM, no other add-on logic.
+#   Form         the subscription's rules (what a save refuses): a bean applies them in its own save, so that no way
+#                into SuiteCRM saves what the edit form refuses. It names the bean it checks and SuiteCRM.
+#   Bean         the entities name the hook registry, the form's rules and SuiteCRM, no other add-on logic.
 #   Script       the uninstall script names Core and SuiteCRM.
 #   Controller, View   the SuiteCRM screens of a module name Core, the beans and SuiteCRM, not each other.
 #   Tests        use their own tooling only: no add-on class (the add-on runs in a SuiteCRM container), and the add-on
@@ -32,10 +34,16 @@ deptrac:
           must_not:
             - type: directory
               value: suitecrm-webhooks/include/KonnekWebhooksHookRegistry\.php
+            - type: directory
+              value: suitecrm-webhooks/include/KonnekWebhooksSubscriptionForm\.php
     - name: Hooks
       collectors:
         - type: directory
           value: suitecrm-webhooks/include/KonnekWebhooksHookRegistry\.php
+    - name: Form
+      collectors:
+        - type: directory
+          value: suitecrm-webhooks/include/KonnekWebhooksSubscriptionForm\.php
     - name: Script
       collectors:
         - type: directory
@@ -75,11 +83,16 @@ deptrac:
     Core:
       - SuiteCrm
       - Bean
+      - Form
     Hooks:
       - SuiteCrm
       - Core
+    Form:
+      - SuiteCrm
+      - Bean
     Bean:
       - Hooks
+      - Form
       - SuiteCrm
     Script:
       - Core
@@ -88,11 +101,13 @@ deptrac:
     Controller:
       - Core
       - Bean
+      - Form
       - SuiteCrm
       - RequestInput
     View:
       - Core
       - Bean
+      - Form
       - SuiteCrm
       - RequestInput
     Tests:

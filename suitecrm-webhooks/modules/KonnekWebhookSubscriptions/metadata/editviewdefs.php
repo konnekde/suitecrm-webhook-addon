@@ -40,14 +40,16 @@ $viewdefs['KonnekWebhookSubscriptions']['EditView'] = [
                 [
                     'name' => 'key_value',
                     'customCode' => '<input type="password" id="key_value" name="key_value" size="30" '
-                        . 'autocomplete="new-password" value="{$fields.key_value.value|escape}">',
+                        . 'autocomplete="new-password">'
+                        . '{if !empty($fields.id.value)}<div id="key_value_hint">{$MOD.LBL_KEEP_STORED_HINT}</div>{/if}',
                 ],
             ],
             [
                 [
                     'name' => 'signing_secret',
                     'customCode' => '<input type="password" id="signing_secret" name="signing_secret" size="30" '
-                        . 'autocomplete="new-password" value="{$fields.signing_secret.value|escape}">',
+                        . 'autocomplete="new-password">'
+                        . '{if !empty($fields.id.value)}<div id="signing_secret_hint">{$MOD.LBL_KEEP_STORED_HINT}</div>{/if}',
                 ],
             ],
             ['active'],

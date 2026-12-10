@@ -27,6 +27,7 @@ $mod_strings = [
     'LBL_SAVE' => 'Speichern',
     'LBL_SETTING_RANGE' => 'Geben Sie eine ganze Zahl von %d bis %d ein.',
     'LBL_NO_SUBSCRIPTIONS' => 'Noch keine Abonnements. Legen Sie eines mit der Adresse, dem Schlüssel und dem Signatur-Geheimnis an, die konnek Ihnen angezeigt hat.',
+    'LBL_KEEP_STORED_HINT' => 'Leer lassen, um den gespeicherten Wert zu behalten.',
     'LBL_REQUIRED' => 'Pflichtfeld.',
     'LBL_NO_EVENT' => 'Wählen Sie mindestens ein Ereignis aus.',
     'LBL_BAD_ADDRESS' => 'Geben Sie die Adresse ein, die konnek Ihnen angezeigt hat; sie beginnt mit http:// oder https://.',

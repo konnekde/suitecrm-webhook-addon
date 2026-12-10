@@ -52,4 +52,25 @@ final class Docker
 
         return $process->getOutput();
     }
+
+    /**
+     * Runs a command in the container, as this user when given, and answers its exit code and what it printed on each
+     * stream, whether it succeeded or not. $stdin, when given, is what the command reads.
+     *
+     * @param array<string> $command
+     *
+     * @return array{code: int, output: string, error: string}
+     */
+    public static function run(string $containerId, array $command, ?string $user = null, ?string $stdin = null): array
+    {
+        $process = new Process([
+            'docker', 'exec', ...($stdin === null ? [] : ['-i']), ...($user === null ? [] : ['-u', $user]),
+            $containerId, ...$command,
+        ]);
+        $process->setTimeout(60);
+        $process->setInput($stdin);
+        $process->run();
+
+        return ['code' => (int) $process->getExitCode(), 'output' => $process->getOutput(), 'error' => $process->getErrorOutput()];
+    }
 }

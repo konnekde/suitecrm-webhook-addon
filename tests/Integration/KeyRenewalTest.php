@@ -95,4 +95,24 @@ final class KeyRenewalTest extends WebhookTestCase
         );
         self::assertCount(1, $this->konnek->received(self::KEYS_PATH));
     }
+
+    public function testAKeyRenewalIsStoredInASubscriptionThatNoLongerPassesTheFormRules(): void
+    {
+        $this->konnek->answersPostWith(self::PATH, 200, self::RENEW_DUE, times: 1);
+        $this->konnek->answersPostWith(self::PATH, 200);
+        $this->konnek->answersPostWith(self::KEYS_PATH, 200, body: self::RENEWED_KEYS);
+        $subscriptionId = $this->subscribeTo('Leads', ['created']);
+        $this->suiteCrm->sql("UPDATE konnek_webhook_subscriptions SET name = '' WHERE id = '$subscriptionId'");
+
+        $this->suiteCrm->createLead('Berg');
+        $this->suiteCrm->awaitNoSendInTheBackground();
+        $this->suiteCrm->createLead('Kurz');
+        $this->suiteCrm->awaitNoSendInTheBackground();
+
+        [$before, $after] = $this->konnek->received(self::PATH);
+        self::assertSame('Bearer ' . self::KEY, $before['headers']['authorization']);
+        self::assertSame('Bearer renewed-key', $after['headers']['authorization']);
+        $this->assertSignedWith($after, 'renewed-secret');
+        self::assertSame('', $this->suiteCrm->sql("SELECT name FROM konnek_webhook_subscriptions WHERE id = '$subscriptionId'"), 'nothing else was changed');
+    }
 }

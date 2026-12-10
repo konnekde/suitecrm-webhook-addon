@@ -21,17 +21,18 @@ EXPECTED=(
     06-subscriptions-empty
     07-subscription-form
     08-subscription-saved
-    09-test-message-accepted
-    10-test-message-refused
-    11-subscriptions-list
-    12-lead-created
-    13-deliveries-sent
-    14-admin-failed-count
-    15-deliveries-failed
-    16-deliveries-sending-again
-    17-deliveries-sent-again
-    18-settings
-    19-module-loader-uninstall
+    09-subscription-edit-form
+    10-test-message-accepted
+    11-test-message-refused
+    12-subscriptions-list
+    13-lead-created
+    14-deliveries-sent
+    15-admin-failed-count
+    16-deliveries-failed
+    17-deliveries-sending-again
+    18-deliveries-sent-again
+    19-settings
+    20-module-loader-uninstall
 )
 
 # No picture of an earlier run may stand in for one this run did not take.

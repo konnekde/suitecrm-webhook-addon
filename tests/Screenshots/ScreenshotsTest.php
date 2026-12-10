@@ -31,11 +31,12 @@ final class ScreenshotsTest extends TestCase
             'docker', 'create', '--name', $container, '--network', 'host',
             '-e', 'SUITECRM_URL=' . $stack->suiteCrm->url(),
             '-e', 'MOCKSERVER_URL=' . $stack->konnek->apiUrl(),
+            '-e', 'ADDON_ZIP=' . basename(Stack::builtZip()),
             '-e', 'KONNEK_ADDRESS=http://konnek.example:' . parse_url($stack->konnek->url(''), PHP_URL_PORT) . '/hooks/konnek',
             self::IMAGE,
         ]);
         try {
-            $this->docker(['docker', 'cp', dirname(__DIR__, 2) . '/target/suitecrm-webhooks.zip', "$container:/opt/screenshots/"]);
+            $this->docker(['docker', 'cp', Stack::builtZip(), "$container:/opt/screenshots/"]);
             $browser = $this->docker(['docker', 'start', '-a', $container], false);
             self::assertSame(0, $browser->getExitCode(), 'the browser did not get through the walk-through');
             $this->docker(['docker', 'cp', "$container:/opt/screenshots/out/.", $out]);

@@ -13,7 +13,11 @@ SUITECRM_IMAGE="konnek-suitecrm-test:$SUITECRM_VERSION"
 RUNNER_IMAGE=konnek-webhook-addon-runner
 
 # The add-on exactly as an administrator gets it: the zip the build script makes, which the tests install.
-bash build-suitecrm-webhooks.sh >/dev/null
+ADDON_ZIP="$(bash build-suitecrm-webhooks.sh)"
+ADDON_ZIP="${ADDON_ZIP#"$SCRIPT_DIR"/}"
+# The script administrators download from a release, with the add-on's PHP at its end.
+SETTINGS_SCRIPT="$(bash build-settings-script.sh)"
+SETTINGS_SCRIPT="${SETTINGS_SCRIPT#"$SCRIPT_DIR"/}"
 
 docker build -q --build-arg SUITECRM_VERSION="$SUITECRM_VERSION" -t "$SUITECRM_IMAGE" tests/docker/suitecrm >/dev/null
 docker build -q -t "$RUNNER_IMAGE" tests/docker/runner >/dev/null
@@ -23,7 +27,7 @@ docker build -q -t "$RUNNER_IMAGE" tests/docker/runner >/dev/null
 run_in_runner() {
     docker run --rm --network host \
         --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" \
-        -e COMPOSER_HOME=/tmp/composer -e SUITECRM_TEST_IMAGE="$SUITECRM_IMAGE" \
+        -e COMPOSER_HOME=/tmp/composer -e SUITECRM_TEST_IMAGE="$SUITECRM_IMAGE" -e ADDON_ZIP="$ADDON_ZIP" -e SETTINGS_SCRIPT="$SETTINGS_SCRIPT" \
         -v /var/run/docker.sock:/var/run/docker.sock -v "$SCRIPT_DIR":/app -w /app \
         "$RUNNER_IMAGE" "$@"
 }

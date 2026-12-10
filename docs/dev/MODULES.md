@@ -17,12 +17,13 @@ The add-on has no namespaces. SuiteCRM loads files by path and expects fixed glo
 
 | Layer | Holds | May name |
 |---|---|---|
-| `Core` | `suitecrm-webhooks/include/*` except the hook registry | `SuiteCrm`, `Bean` |
+| `Core` | `suitecrm-webhooks/include/*` except the hook registry and the subscription form | `SuiteCrm`, `Bean`, `Form` |
 | `Hooks` | `include/KonnekWebhooksHookRegistry.php` | `SuiteCrm`, `Core` |
-| `Bean` | `modules/*/KonnekWebhook*.php` | `Hooks`, `SuiteCrm` |
+| `Form` | `include/KonnekWebhooksSubscriptionForm.php`: the rules a subscription must meet to be saved | `SuiteCrm`, `Bean` |
+| `Bean` | `modules/*/KonnekWebhook*.php` | `Hooks`, `Form`, `SuiteCrm` |
 | `Script` | `scripts/*` (the uninstall script) | `Core`, `Hooks`, `SuiteCrm` |
-| `Controller` | `modules/*/controller.php` | `Core`, `Bean`, `SuiteCrm`, `RequestInput` |
-| `View` | `modules/*/views/*` | `Core`, `Bean`, `SuiteCrm`, `RequestInput` |
+| `Controller` | `modules/*/controller.php` | `Core`, `Bean`, `Form`, `SuiteCrm`, `RequestInput` |
+| `View` | `modules/*/views/*` | `Core`, `Bean`, `Form`, `SuiteCrm`, `RequestInput` |
 | `Tests` | `tests/*` | `TestTooling` |
 | `SuiteCrm` | A fixed list of SuiteCRM classes (a `classNameRegex`) | nothing |
 | `TestTooling` | `GuzzleHttp`, `PHPUnit`, `Psr`, `Symfony`, `Testcontainers` | nothing |
@@ -31,10 +32,10 @@ The add-on has no namespaces. SuiteCRM loads files by path and expects fixed glo
 | Rule | Enforced by |
 |---|---|
 | Every class sits in a layer. A class in no layer fails the run. | `check.sh` step "deptrac": `deptrac analyse --config-file=deptrac.yaml --fail-on-uncovered` |
-| Core names no controller and no view. The screens depend on core, never the reverse. | `deptrac.yaml` ruleset `Core: [SuiteCrm, Bean]` |
+| Core names no controller and no view. The screens depend on core, never the reverse. | `deptrac.yaml` ruleset `Core: [SuiteCrm, Bean, Form]` |
 | Core reads no request input. A controller or view reads `$_POST` or `$_REQUEST` and hands the values over (`KonnekWebhooksSettings::errors($_POST)`). | `deptrac.yaml`: `Core` has no edge to `RequestInput` (analyser types `class_superglobal`, `function_superglobal`) |
-| A bean names the hook registry and SuiteCRM, no other add-on logic. | `deptrac.yaml` ruleset `Bean: [Hooks, SuiteCrm]` |
-| A controller and a view name core, beans and SuiteCRM. They never name each other. | `deptrac.yaml` rulesets `Controller`, `View` |
+| A bean names the hook registry, the subscription form and SuiteCRM, no other add-on logic. The subscription's `save` applies the form's rules, so that no way into SuiteCRM saves what the edit form refuses. | `deptrac.yaml` ruleset `Bean: [Hooks, Form, SuiteCrm]` |
+| A controller and a view name core, beans, the form and SuiteCRM. They never name each other. | `deptrac.yaml` rulesets `Controller`, `View` |
 | Tests name test tooling only: no add-on class. The add-on never names a test class. | `deptrac.yaml` ruleset `Tests: [TestTooling]`; no layer lists `Tests` |
 | A SuiteCRM class the add-on starts to name is added to layer `SuiteCrm` on purpose. | `deptrac.yaml` header comment; an unlisted class is "uncovered" |
 

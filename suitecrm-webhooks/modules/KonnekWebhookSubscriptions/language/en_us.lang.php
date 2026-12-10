@@ -27,6 +27,7 @@ $mod_strings = [
     'LBL_SAVE' => 'Save',
     'LBL_SETTING_RANGE' => 'Enter a whole number from %d to %d.',
     'LBL_NO_SUBSCRIPTIONS' => 'No subscriptions yet. Create one with the address, key and signing secret konnek showed you.',
+    'LBL_KEEP_STORED_HINT' => 'Leave empty to keep the stored value.',
     'LBL_REQUIRED' => 'Required.',
     'LBL_NO_EVENT' => 'Tick at least one event.',
     'LBL_BAD_ADDRESS' => 'Enter the address konnek showed you, starting with http:// or https://.',

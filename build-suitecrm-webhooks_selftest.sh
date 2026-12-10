@@ -1,14 +1,14 @@
 #!/bin/bash
-# Pure-bash self-check for build-suitecrm-webhooks.sh: it refuses an add-on without manifest.php, and
-# zips one with it so manifest.php sits at the zip root. No Maven, no SuiteCRM. The zips land in
-# target/ next to this script, named after the fixture folder, and are removed on exit.
+# Pure-bash self-check for build-suitecrm-webhooks.sh: it refuses an add-on without manifest.php or without a
+# version in it, and zips one with both so manifest.php sits at the zip root, in a zip named after the folder and
+# the manifest's version. No Maven, no SuiteCRM. The zips land in target/ next to this script and are removed on exit.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" &>/dev/null && pwd)"
 BUILD="$SCRIPT_DIR/build-suitecrm-webhooks.sh"
 ZIPS="$SCRIPT_DIR/target"
 fixtures="$(mktemp -d)"
-trap 'rm -rf "$fixtures" "$ZIPS/selftest_no_manifest.zip" "$ZIPS/selftest_addon.zip"' EXIT
+trap 'rm -rf "$fixtures" "$ZIPS"/selftest_*.zip' EXIT
 
 fail=0
 
@@ -27,18 +27,30 @@ else
     fail=1
 fi
 
-if [ -e "$ZIPS/selftest_no_manifest.zip" ]; then
+if compgen -G "$ZIPS/selftest_no_manifest*.zip" >/dev/null; then
     echo "FAIL: a zip was produced for an add-on without manifest.php" >&2
     fail=1
 else
     echo "ok: no manifest.php -> no zip"
 fi
 
+mkdir -p "$fixtures/selftest_no_version"
+echo '<?php' >"$fixtures/selftest_no_version/manifest.php"
+if message="$(bash "$BUILD" "$fixtures/selftest_no_version" 2>&1)"; then
+    echo "FAIL: expected non-zero for a manifest without a version, got zero" >&2
+    fail=1
+elif grep -q "no 'version' line" <<<"$message" && ! compgen -G "$ZIPS/selftest_no_version*.zip" >/dev/null; then
+    echo "ok: no version in the manifest -> non-zero, no zip"
+else
+    echo "FAIL: expected a \"no 'version' line\" message and no zip, got: $message" >&2
+    fail=1
+fi
+
 mkdir -p "$fixtures/selftest_addon/modules/Thing"
-echo '<?php' >"$fixtures/selftest_addon/manifest.php"
+printf "<?php\n\$manifest = [\n    'version' => '2.3.4',\n];\n" >"$fixtures/selftest_addon/manifest.php"
 echo '<?php' >"$fixtures/selftest_addon/modules/Thing/Thing.php"
 built="$(bash "$BUILD" "$fixtures/selftest_addon" 2>&1)"
-entries="$(unzip -Z1 "$ZIPS/selftest_addon.zip" 2>/dev/null)"
+entries="$(unzip -Z1 "$ZIPS/selftest_addon-2.3.4.zip" 2>/dev/null)"
 
 if grep -qxF 'manifest.php' <<<"$entries"; then
     echo "ok: manifest.php at the zip root"
@@ -54,8 +66,8 @@ else
     fail=1
 fi
 
-if [ "$built" = "$(cd "$ZIPS" && pwd)/selftest_addon.zip" ]; then
-    echo "ok: prints the zip path"
+if [ "$built" = "$(cd "$ZIPS" && pwd)/selftest_addon-2.3.4.zip" ]; then
+    echo "ok: prints the zip path, named after the folder and the manifest's version"
 else
     echo "FAIL: expected the zip path on stdout, got: $built" >&2
     fail=1
