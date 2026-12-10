@@ -9,6 +9,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /** What a subscription does not ask for is not sent: konnek receives nothing and no delivery is written. */
 final class NothingSentTest extends WebhookTestCase
 {
+    /**
+     * @param list<string> $events
+     * @param 'update'|'create'|'create a contact'|'delete'|'link'|'unlink' $change
+     */
     #[DataProvider('changesNoActiveSubscriptionAsksFor')]
     public function testAChangeNoActiveSubscriptionAsksForSendsNothing(
         string $module,
@@ -38,8 +42,8 @@ final class NothingSentTest extends WebhookTestCase
             'unlink' => $this->suiteCrm->unlink('Contacts', $contactId, 'accounts', $accountId),
         };
 
-        $this->assertSame([], $this->messagesReceived());
-        $this->assertSame(0, $this->suiteCrm->deliveryCount());
+        self::assertSame([], $this->messagesReceived());
+        self::assertSame(0, $this->suiteCrm->deliveryCount());
     }
 
     /** @return array<string, array{string, list<string>, ?string, string}> */
@@ -66,7 +70,7 @@ final class NothingSentTest extends WebhookTestCase
         $contactId = $this->suiteCrm->createRecord('Contacts', ['last_name' => 'Berg']);
 
         $messages = $this->messagesReceived();
-        $this->assertSame([$contactId], array_column($messages, 'record_id'));
-        $this->assertSame(['Contacts'], array_column($messages, 'module'));
+        self::assertSame([$contactId], array_column($messages, 'record_id'));
+        self::assertSame(['Contacts'], array_column($messages, 'module'));
     }
 }

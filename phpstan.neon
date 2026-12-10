@@ -1,0 +1,28 @@
+includes:
+    - vendor/phpstan/phpstan-strict-rules/rules.neon
+    - vendor/phpstan/phpstan-phpunit/extension.neon
+    - vendor/phpstan/phpstan-phpunit/rules.neon
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+    - vendor/tomasvotruba/cognitive-complexity/config/extension.neon
+
+parameters:
+    level: max
+    phpVersion:
+        min: 80200
+        max: 80499
+    paths:
+        - suitecrm-webhooks
+        - tests
+    scanDirectories:
+        - target/suitecrm-legacy
+    bootstrapFiles:
+        - phpstan/bootstrap.php
+    stubFiles:
+        - phpstan/suitecrm.stub
+    dynamicConstantNames:
+        - sugarEntry
+    reportUnmatchedIgnoredErrors: true
+    tmpDir: target/phpstan
+    cognitive_complexity:
+        class: 40
+        function: 8

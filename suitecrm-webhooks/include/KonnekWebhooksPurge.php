@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
@@ -15,7 +18,7 @@ final class KonnekWebhooksPurge
      * A delivery still Waiting a minute after its send could no longer be answering is one whose process died. A sent
      * delivery is removed after 30 days, a failed one after the days the settings say.
      */
-    public static function run()
+    public static function run(): void
     {
         $db = DBManagerFactory::getInstance();
         $oldest = gmdate('Y-m-d H:i:s', time() - KonnekWebhooksSettings::timeoutSeconds() - self::GRACE_SECONDS);
@@ -33,7 +36,7 @@ final class KonnekWebhooksPurge
         );
     }
 
-    private static function daysAgo($days)
+    private static function daysAgo(int $days): string
     {
         return gmdate('Y-m-d H:i:s', time() - $days * 86400);
     }

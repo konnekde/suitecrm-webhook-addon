@@ -12,9 +12,15 @@ final class MockServer
     private Client $api;
 
     /** @param string $networkUrl where SuiteCRM reaches MockServer; $hostPort where the tests reach its REST API */
-    public function __construct(private string $networkUrl, int $hostPort)
+    public function __construct(private string $networkUrl, private int $hostPort)
     {
-        $this->api = new Client(['base_uri' => "http://127.0.0.1:$hostPort"]);
+        $this->api = new Client(['base_uri' => $this->apiUrl()]);
+    }
+
+    /** Where this host reaches MockServer's REST API. */
+    public function apiUrl(): string
+    {
+        return "http://127.0.0.1:$this->hostPort";
     }
 
     /** The address a subscription sends to for this path. */
@@ -72,15 +78,18 @@ final class MockServer
             'json' => ['path' => $path],
         ]);
 
+        /** @var list<array{method: string, headers: array<string, list<string>>, body: array{rawBytes?: string}}> $requests */
+        $requests = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+
         return array_map(
-            static fn (array $request): array => [
+            static fn(array $request): array => [
                 'method' => $request['method'],
                 'headers' => array_change_key_case(
-                    array_map(static fn (array $values): string => $values[0], $request['headers'])
+                    array_map(static fn(array $values): string => $values[0], $request['headers'])
                 ),
-                'body' => base64_decode($request['body']['rawBytes'] ?? '', true) ?: '',
+                'body' => (string) base64_decode($request['body']['rawBytes'] ?? '', true),
             ],
-            json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR)
+            $requests
         );
     }
 }

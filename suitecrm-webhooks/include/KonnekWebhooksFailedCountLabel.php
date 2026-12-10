@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
@@ -20,16 +23,19 @@ final class KonnekWebhooksFailedCountLabel
     private const DIRECTORY = 'custom/Extension/modules/Administration/Ext/Language/';
 
     /** SuiteCRM's logic hook after_entry_point, which every page, API call and background send passes. */
-    public function afterEntryPoint($event, $arguments)
+    public function afterEntryPoint(): void
     {
         try {
             $this->refresh();
         } catch (Throwable $e) {
-            $GLOBALS['log']->fatal('konnek webhooks: cannot refresh the failed count in Admin: ' . $e->getMessage());
+            // Whatever went wrong, the page it rides on must still load.
+            /** @var LoggerManager $log */
+            $log = $GLOBALS['log'];
+            $log->fatal('konnek webhooks: cannot refresh the failed count in Admin: ' . $e->getMessage());
         }
     }
 
-    private function refresh()
+    private function refresh(): void
     {
         $failed = KonnekWebhooksDeliveries::failedCount();
         $languages = self::languages();
@@ -47,9 +53,10 @@ final class KonnekWebhooksFailedCountLabel
     }
 
     /** Takes the count out of every language's title: the Module Loader rebuilds the strings without it. */
-    public static function removeAll()
+    public static function removeAll(): void
     {
-        array_map('unlink', glob(self::DIRECTORY . self::file('*')));
+        $files = glob(self::DIRECTORY . self::file('*'));
+        array_map('unlink', $files === false ? [] : $files);
         $db = DBManagerFactory::getInstance();
         $db->query(
             'DELETE FROM config WHERE category = ' . $db->quoted(self::CATEGORY)
@@ -58,18 +65,21 @@ final class KonnekWebhooksFailedCountLabel
     }
 
     /** The installed languages the add-on has texts for. */
-    private static function languages()
+    /** @return list<string> */
+    private static function languages(): array
     {
+        /** @var array{languages: array<string, string>} $config */
+        $config = $GLOBALS['sugar_config'];
         $languages = array_filter(
-            array_keys($GLOBALS['sugar_config']['languages']),
-            fn($language) => file_exists(self::DIRECTORY . $language . '.konnek_webhooks.php')
+            array_keys($config['languages']),
+            fn(string $language): bool => file_exists(self::DIRECTORY . $language . '.konnek_webhooks.php')
         );
         sort($languages);
 
         return $languages;
     }
 
-    private static function write($language, $failed)
+    private static function write(string $language, int $failed): void
     {
         $file = self::DIRECTORY . self::file($language);
         if ($failed === 0) {
@@ -91,12 +101,12 @@ final class KonnekWebhooksFailedCountLabel
     }
 
     /** The "_override" prefix makes SuiteCRM merge the file after the add-on's own texts, whose title it extends. */
-    private static function file($language)
+    private static function file(string $language): string
     {
         return '_override_' . $language . '.konnek_webhooks_count.php';
     }
 
-    private static function labelledFor()
+    private static function labelledFor(): string|false|null
     {
         $db = DBManagerFactory::getInstance();
 

@@ -1,8 +1,10 @@
 <?php
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
 
+/** @var array<string, string> $mod_strings */
 $mod_strings['LBL_KONNEK_WEBHOOKS_SECTION'] = 'konnek';
 $mod_strings['LBL_KONNEK_WEBHOOKS_SECTION_DESC'] = 'Start a konnektor in konnek when a record changes.';
 $mod_strings['LBL_KONNEK_WEBHOOK_SUBSCRIPTIONS_TITLE'] = 'Webhook subscriptions';

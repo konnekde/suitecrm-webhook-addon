@@ -16,22 +16,21 @@ final class TestMessageTest extends WebhookTestCase
 
         $result = $this->suiteCrm->sendTestMessage($subscriptionId);
 
-        $this->assertSame('konnek accepted the test message.', $result);
+        self::assertSame('konnek accepted the test message.', $result);
         $requests = $this->konnek->received(self::PATH);
-        $this->assertCount(1, $requests);
-        $this->assertSame('POST', $requests[0]['method']);
-        $this->assertSame('application/json', $requests[0]['headers']['content-type']);
-        $this->assertSame('Bearer ' . self::KEY, $requests[0]['headers']['authorization']);
-        $this->assertMatchesRegularExpression(self::UUID, $requests[0]['headers']['konnek-delivery-id']);
+        self::assertCount(1, $requests);
+        self::assertSame('POST', $requests[0]['method']);
+        self::assertSame('application/json', $requests[0]['headers']['content-type']);
+        self::assertSame('Bearer ' . self::KEY, $requests[0]['headers']['authorization']);
+        self::assertMatchesRegularExpression(self::UUID, $requests[0]['headers']['konnek-delivery-id']);
         $this->assertSignedWith($requests[0], self::SECRET);
-        $message = json_decode($requests[0]['body'], true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame('test', $message['event']);
-        $this->assertSame('Leads', $message['module']);
-        $this->assertSame('New Leads', $message['subscription']);
-        $this->assertArrayHasKey('record_id', $message);
-        $this->assertNull($message['record_id']);
-        $this->assertStringContainsString('"record":{}', $requests[0]['body']);
-        $this->assertSame(0, $this->suiteCrm->deliveryCount());
+        $message = $this->messageIn($requests[0]);
+        self::assertSame('test', $message['event']);
+        self::assertSame('Leads', $message['module']);
+        self::assertSame('New Leads', $message['subscription']);
+        self::assertStringContainsString('"record_id":null', $requests[0]['body']);
+        self::assertStringContainsString('"record":{}', $requests[0]['body']);
+        self::assertSame(0, $this->suiteCrm->deliveryCount());
     }
 
     #[DataProvider('answersKonnekRefuses')]
@@ -42,8 +41,8 @@ final class TestMessageTest extends WebhookTestCase
 
         $result = $this->suiteCrm->sendTestMessage($subscriptionId);
 
-        $this->assertSame($reported, $result);
-        $this->assertSame(0, $this->suiteCrm->deliveryCount());
+        self::assertSame($reported, $result);
+        self::assertSame(0, $this->suiteCrm->deliveryCount());
     }
 
     /** @return array<string, array{int, string}> */

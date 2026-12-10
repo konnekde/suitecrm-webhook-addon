@@ -9,7 +9,19 @@ use Konnek\WebhookAddon\Tests\Integration\Support\Stack;
 use Konnek\WebhookAddon\Tests\Integration\Support\SuiteCrm;
 use PHPUnit\Framework\TestCase;
 
-/** What a test of the add-on shares: the one running stack, konnek forgotten before it and what it made removed after. */
+/**
+ * What a test of the add-on shares: the one running stack, konnek forgotten before it and what it made removed after.
+ *
+ * @phpstan-type Message array{
+ *     event: string,
+ *     module: string,
+ *     record_id: string|null,
+ *     occurred_at: string,
+ *     subscription: string,
+ *     record: array<string, mixed>,
+ *     ...<string, mixed>
+ * }
+ */
 abstract class WebhookTestCase extends TestCase
 {
     protected const PATH = '/hooks/konnek';
@@ -55,16 +67,28 @@ abstract class WebhookTestCase extends TestCase
     /**
      * The messages konnek received on PATH, oldest first, once every background send has ended.
      *
-     * @return list<array<string, mixed>>
+     * @return list<Message>
      */
     protected function messagesReceived(): array
     {
         $this->suiteCrm->awaitNoSendInTheBackground();
 
-        return array_map(
-            static fn (array $request): array => json_decode($request['body'], true, 512, JSON_THROW_ON_ERROR),
-            $this->konnek->received(self::PATH)
-        );
+        return array_map($this->messageIn(...), $this->konnek->received(self::PATH));
+    }
+
+    /**
+     * The message a request carried.
+     *
+     * @param array{body: string} $request
+     *
+     * @return Message
+     */
+    protected function messageIn(array $request): array
+    {
+        /** @var Message $message */
+        $message = json_decode($request['body'], true, 512, JSON_THROW_ON_ERROR);
+
+        return $message;
     }
 
     /** SuiteCRM reads a save in the second a record was created in as its create, so a change waits that second out. */
@@ -76,7 +100,7 @@ abstract class WebhookTestCase extends TestCase
     /** @param array{headers: array<string, string>, body: string} $request */
     protected function assertSignedWith(array $request, string $secret): void
     {
-        $this->assertSame(
+        self::assertSame(
             'sha256=' . hash_hmac('sha256', $request['body'], $secret),
             $request['headers']['konnek-signature']
         );

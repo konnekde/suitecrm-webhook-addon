@@ -27,7 +27,8 @@ final class Docker
     {
         $process = new Process(['docker', 'port', $containerId, (string) $containerPort]);
         $process->mustRun();
-        preg_match('/:(\d+)$/m', $process->getOutput(), $match);
+        preg_match('/:(\d+)$/m', $process->getOutput(), $match) === 1
+            || throw new \RuntimeException('no published port in: ' . $process->getOutput());
 
         return (int) $match[1];
     }

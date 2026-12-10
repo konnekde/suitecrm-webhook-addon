@@ -1,0 +1,52 @@
+<?php
+
+// What SuiteCRM 8.10's legacy code documents loosely or not at all, as the add-on uses it: the types its own code
+// returns for the calls the add-on makes. PHPStan reads these in place of SuiteCRM's phpDoc, nothing here runs.
+// A line changes only when a SuiteCRM upgrade changes what that call answers.
+
+class SugarBean
+{
+    /** @var array<string, array<string, mixed>> the vardefs of the bean's fields, by field name */
+    public $field_defs;
+
+    /** @var array<string, string|null>|false the row the bean was read from; false for a bean not read */
+    public $fetched_row = false;
+}
+
+class DBManager
+{
+    /**
+     * @param string $sql
+     * @param bool $dieOnError
+     * @param string $msg
+     * @return string|false|null the first column of the first row; false when there is no row
+     */
+    public function getOne($sql, $dieOnError = false, $msg = '') {}
+
+    /**
+     * @param mixed $result a query's answer
+     * @param bool $encode
+     * @return array<string, string|null>|false the next row, false when there is none
+     */
+    public function fetchByAssoc($result, $encode = true) {}
+
+    /** @return string */
+    public function lastDbError() {}
+}
+
+/** @return string */
+function create_guid() {}
+
+/**
+ * @param string $string
+ * @param string $mod
+ * @param mixed $selectedValue
+ * @return string the text of a label
+ */
+function translate($string, $mod = '', $selectedValue = '') {}
+
+/**
+ * @param object|false|null $user
+ * @return bool
+ */
+function is_admin($user) {}

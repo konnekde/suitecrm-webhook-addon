@@ -96,7 +96,8 @@ else
     check "commit staging a secret -> refused" 0
 fi
 [ "$(git -C "$fixtures/staged_secret" rev-parse HEAD)" = "$head" ]
-check "commit staging a secret -> HEAD unchanged" $?
+rc=$?
+check "commit staging a secret -> HEAD unchanged" "$rc"
 grep -q 'commit stopped: gitleaks found a secret in the staged changes' <<<"$out"
 check "commit staging a secret -> one-line reason" $? "got: $out"
 

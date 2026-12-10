@@ -1,9 +1,10 @@
 <?php
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
 
-$mod_strings = array(
+$mod_strings = [
     'LBL_NAME' => 'Name',
     'LBL_MODULE_NAME' => 'Webhook deliveries',
     'LBL_MODULE_TITLE' => 'Webhook deliveries',
@@ -43,4 +44,4 @@ $mod_strings = array(
     'LBL_REASON_NO_BACKGROUND' => 'SuiteCRM could not send this message in the background.',
     'LBL_REASON_SUBSCRIPTION_DELETED' => 'The subscription was deleted.',
     'LBL_REASON_REFUSED' => 'konnek did not accept the key or signing secret. Create new keys in konnek and paste them here.',
-);
+];

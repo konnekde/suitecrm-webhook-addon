@@ -1,0 +1,10 @@
+# gitleaks reads this from the root of what it scans (scan-secrets.sh and the pre-commit hook).
+[extend]
+useDefault = true
+
+# The working-tree scan walks every file, ignored ones too. composer's vendor/ and the quality gate's target/ (the
+# SuiteCRM sources PHPStan reads, the tools' caches, the add-on zip) are git-ignored third-party or generated files:
+# they hold third-party example keys and are never committed.
+[[allowlists]]
+description = "git-ignored third-party and generated files"
+paths = ['''(^|/)vendor/''', '''(^|/)target/''']

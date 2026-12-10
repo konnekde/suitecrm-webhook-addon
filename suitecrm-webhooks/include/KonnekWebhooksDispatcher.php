@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
@@ -8,37 +11,47 @@ require_once 'custom/include/konnek_webhooks/KonnekWebhooksDeliveries.php';
 
 final class KonnekWebhooksDispatcher
 {
-    private const OWN_MODULES = array('KonnekWebhookSubscriptions', 'KonnekWebhookDeliveries');
+    private const OWN_MODULES = ['KonnekWebhookSubscriptions', 'KonnekWebhookDeliveries'];
 
-    public function afterSave($bean, $event, $arguments)
+    public function afterSave(SugarBean $bean): void
     {
-        $this->deliver($bean, $this->isNew($bean) ? 'created' : 'updated', array());
+        $this->deliver($bean, $this->isNew($bean) ? 'created' : 'updated', []);
     }
 
-    public function afterDelete($bean, $event, $arguments)
+    /** @param array<string, mixed> $arguments */
+    public function afterDelete(SugarBean $bean, string $event, array $arguments): void
     {
         $this->deliver($bean, 'deleted', $arguments);
     }
 
-    /** SuiteCRM fires a relationship hook once per side, so a subscription sees only its own module's side. */
-    public function afterRelationshipAdd($bean, $event, $arguments)
+    /**
+     * SuiteCRM fires a relationship hook once per side, so a subscription sees only its own module's side.
+     *
+     * @param array<string, mixed> $arguments
+     */
+    public function afterRelationshipAdd(SugarBean $bean, string $event, array $arguments): void
     {
         $this->deliver($bean, 'linked', $arguments);
     }
 
-    public function afterRelationshipDelete($bean, $event, $arguments)
+    /** @param array<string, mixed> $arguments */
+    public function afterRelationshipDelete(SugarBean $bean, string $event, array $arguments): void
     {
         $this->deliver($bean, 'unlinked', $arguments);
     }
 
-    /** Queues one delivery per active subscription that asks for this event, and starts sending it. */
-    private function deliver($bean, $kind, array $arguments)
+    /**
+     * Queues one delivery per active subscription that asks for this event, and starts sending it.
+     *
+     * @param array<string, mixed> $arguments
+     */
+    private function deliver(SugarBean $bean, string $kind, array $arguments): void
     {
         if (in_array($bean->module_dir, self::OWN_MODULES, true)) {
             return;
         }
         foreach ($this->subscriptionsFor($bean->module_dir, $kind) as $subscription) {
-            KonnekWebhooksDeliveries::sendInBackground(array($this->queue($bean, $kind, $subscription, $arguments)));
+            KonnekWebhooksDeliveries::sendInBackground([$this->queue($bean, $kind, $subscription, $arguments)]);
         }
     }
 
@@ -46,34 +59,43 @@ final class KonnekWebhooksDispatcher
      * SuiteCRM hands after_save no arguments, so a record is new when its bean was not read from the database and
      * was entered the moment it was last modified; a bean saved with the id of an existing record, unread, is not.
      */
-    private function isNew($bean)
+    private function isNew(SugarBean $bean): bool
     {
-        return empty($bean->fetched_row) && $bean->date_entered === $bean->date_modified;
+        return (!is_array($bean->fetched_row) || $bean->fetched_row === []) && $bean->date_entered === $bean->date_modified;
     }
 
-    private function subscriptionsFor($module, $kind)
+    /** @return list<KonnekWebhookSubscription> */
+    private function subscriptionsFor(string $module, string $kind): array
     {
         $db = DBManagerFactory::getInstance();
-        $subscriptions = BeanFactory::newBean('KonnekWebhookSubscriptions')->get_full_list(
+        /** @var KonnekWebhookSubscription $bean */
+        $bean = BeanFactory::newBean('KonnekWebhookSubscriptions');
+        /** @var list<KonnekWebhookSubscription>|null $subscriptions */
+        $subscriptions = $bean->get_full_list(
             '',
             'konnek_webhook_subscriptions.deleted = 0 AND konnek_webhook_subscriptions.active = 1'
             . ' AND konnek_webhook_subscriptions.module_name = ' . $db->quoted($module)
             . ' AND konnek_webhook_subscriptions.events LIKE ' . $db->quoted('%^' . $kind . '^%')
         );
 
-        return $subscriptions ? $subscriptions : array();
+        return is_array($subscriptions) ? $subscriptions : [];
     }
 
-    /** Writes the delivery as Waiting, straight to its table so that no bean hook runs for it. */
-    private function queue($bean, $kind, $subscription, array $arguments)
+    /**
+     * Writes the delivery as Waiting, straight to its table so that no bean hook runs for it.
+     *
+     * @param array<string, mixed> $arguments
+     */
+    private function queue(SugarBean $bean, string $kind, KonnekWebhookSubscription $subscription, array $arguments): string
     {
+        /** @var KonnekWebhookDelivery $delivery */
         $delivery = BeanFactory::newBean('KonnekWebhookDeliveries');
         $now = gmdate('Y-m-d H:i:s');
         $id = create_guid();
         $delivery->db->insertParams(
             $delivery->table_name,
             $delivery->field_defs,
-            array(
+            [
                 'id' => $id,
                 'name' => $bean->get_summary_text(),
                 'date_entered' => $now,
@@ -94,7 +116,7 @@ final class KonnekWebhooksDispatcher
                 ),
                 'status' => 'waiting',
                 'queued_at' => $now,
-            )
+            ]
         );
 
         return $id;
