@@ -21,19 +21,25 @@ final class Stack
 
     private static ?self $instance = null;
 
-    private function __construct(public readonly SuiteCrm $suiteCrm, public readonly MockServer $konnek)
-    {
-    }
+    private function __construct(public readonly SuiteCrm $suiteCrm, public readonly MockServer $konnek) {}
 
     public static function get(): self
     {
-        return self::$instance ??= self::start();
+        return self::$instance ??= self::start(true);
     }
 
-    private static function start(): self
+    /** The same stack with SuiteCRM installed but not the add-on: the screenshots install it in a browser. */
+    public static function withoutAddOn(): self
     {
-        $image = getenv('SUITECRM_TEST_IMAGE')
-            ?: throw new \RuntimeException('SUITECRM_TEST_IMAGE is not set: run the tests with run-integration-tests.sh');
+        return self::$instance ??= self::start(false);
+    }
+
+    private static function start(bool $installAddOn): self
+    {
+        $image = getenv('SUITECRM_TEST_IMAGE');
+        if ($image === false || $image === '') {
+            throw new \RuntimeException('SUITECRM_TEST_IMAGE is not set: run the tests with run-integration-tests.sh');
+        }
         $network = 'suitecrm-addon-' . bin2hex(random_bytes(4));
         Docker::createNetwork($network);
 
@@ -77,7 +83,9 @@ final class Stack
             self::DB_NAME
         );
         $crm->install($db->getAddress());
-        $crm->installAddOn(dirname(__DIR__, 3) . '/target/suitecrm-webhooks.zip');
+        if ($installAddOn) {
+            $crm->installAddOn(dirname(__DIR__, 3) . '/target/suitecrm-webhooks.zip');
+        }
 
         return new self(
             $crm,

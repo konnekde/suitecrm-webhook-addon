@@ -1,9 +1,10 @@
 <?php
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
 
-$mod_strings = array(
+$mod_strings = [
     'LBL_NAME' => 'Name',
     'LBL_MODULE_NAME_FIELD' => 'Modul',
     'LBL_EVENTS' => 'Ereignisse',
@@ -29,4 +30,4 @@ $mod_strings = array(
     'LBL_REQUIRED' => 'Pflichtfeld.',
     'LBL_NO_EVENT' => 'Wählen Sie mindestens ein Ereignis aus.',
     'LBL_BAD_ADDRESS' => 'Geben Sie die Adresse ein, die konnek Ihnen angezeigt hat; sie beginnt mit http:// oder https://.',
-);
+];

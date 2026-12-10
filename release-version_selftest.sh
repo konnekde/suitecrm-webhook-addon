@@ -1,6 +1,6 @@
 #!/bin/bash
 # Pure-bash self-check for release-version.sh: it refuses anything but patch|minor|major, derives the
-# next version from the highest vX.Y.Z git tag (the manifest's own version for the first release), writes
+# next version from the highest vX.Y.Z git tag (1.0.0 for the first release), writes
 # it and today's UTC date into suitecrm-webhooks/manifest.php, and prints only the version. No SuiteCRM.
 # The fixture git repo lives in a temp dir and is removed on exit.
 set -uo pipefail
@@ -24,9 +24,15 @@ check() { # check <description> <condition-exit-status> [detail]
     fi
 }
 
-write_manifest() {
-    printf '%s\n' '<?php' '$manifest = array(' "    'name' => 'konnek webhooks'," \
-        "    'published_date' => '2026-10-23'," "    'version' => '1.0.0'," ');' >"$manifest"
+write_manifest() { # write_manifest [version] (default: the 0.0.0 placeholder the repo keeps)
+    cat >"$manifest" <<PHP
+<?php
+\$manifest = array(
+    'name' => 'konnek webhooks',
+    'published_date' => '2026-10-23',
+    'version' => '${1:-0.0.0}',
+);
+PHP
 }
 
 new_repo() {
@@ -44,8 +50,7 @@ new_repo
 original="$(cat "$manifest")"
 
 for args in "" "bogus" "Patch"; do
-    # shellcheck disable=SC2086
-    if message="$(bash "$RELEASE" $args "$repo" 2>&1 >/dev/null)"; then
+    if message="$(bash "$RELEASE" ${args:+"$args"} "$repo" 2>&1 >/dev/null)"; then
         check "argument '$args' -> non-zero" 1 "got zero"
     else
         check "argument '$args' -> non-zero" 0
@@ -53,15 +58,17 @@ for args in "" "bogus" "Patch"; do
     [ "$(wc -l <<<"$message")" -eq 1 ] && grep -q 'patch|minor|major' <<<"$message"
     check "argument '$args' -> one-line message naming patch|minor|major" $? "got: $message"
     [ "$(cat "$manifest")" = "$original" ]
-    check "argument '$args' -> manifest unchanged" $?
+    rc=$?
+    check "argument '$args' -> manifest unchanged" "$rc"
 done
 
 new_repo
 out="$(bash "$RELEASE" patch "$repo" 2>&1)"
 [ "$out" = "1.0.0" ]
-check "no tags -> prints the manifest version" $? "got: $out"
+rc=$?
+check "no tags -> prints 1.0.0" "$rc" "got: $out"
 grep -qxF "    'version' => '1.0.0'," "$manifest"
-check "no tags -> version line unchanged" $?
+check "no tags -> version line is 1.0.0" $?
 grep -qxF "    'published_date' => '$today'," "$manifest"
 check "no tags -> date line is today (UTC)" $?
 grep -qxF "    'name' => 'konnek webhooks'," "$manifest"
@@ -77,7 +84,8 @@ for case in patch:1.2.4 minor:1.3.0 major:2.0.0; do
     write_manifest
     out="$(bash "$RELEASE" "$bump" "$repo" 2>&1)"
     [ "$out" = "$expected" ]
-    check "$bump -> prints $expected" $? "got: $out"
+    rc=$?
+    check "$bump -> prints $expected" "$rc" "got: $out"
     grep -qxF "    'version' => '$expected'," "$manifest"
     check "$bump -> manifest version line is $expected" $?
     grep -qxF "    'published_date' => '$today'," "$manifest"
@@ -95,7 +103,8 @@ else
     check "manifest without version line -> non-zero" 0
 fi
 [ "$(wc -l <<<"$message")" -eq 1 ] && [ -n "$message" ]
-check "manifest without version line -> one-line message" $? "got: $message"
+rc=$?
+check "manifest without version line -> one-line message" "$rc" "got: $message"
 [ "$(cat "$manifest")" = "$before" ]
 check "manifest without version line -> manifest unchanged" $?
 

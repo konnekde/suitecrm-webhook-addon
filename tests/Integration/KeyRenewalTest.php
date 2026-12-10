@@ -24,12 +24,12 @@ final class KeyRenewalTest extends WebhookTestCase
         $this->suiteCrm->awaitNoSendInTheBackground();
 
         [$renewal] = $this->konnek->received(self::KEYS_PATH);
-        $this->assertSame('POST', $renewal['method']);
-        $this->assertSame('Bearer ' . self::KEY, $renewal['headers']['authorization']);
+        self::assertSame('POST', $renewal['method']);
+        self::assertSame('Bearer ' . self::KEY, $renewal['headers']['authorization']);
         $this->assertSignedWith($renewal, self::SECRET);
         [$before, $after] = $this->konnek->received(self::PATH);
-        $this->assertSame('Bearer ' . self::KEY, $before['headers']['authorization']);
-        $this->assertSame('Bearer renewed-key', $after['headers']['authorization']);
+        self::assertSame('Bearer ' . self::KEY, $before['headers']['authorization']);
+        self::assertSame('Bearer renewed-key', $after['headers']['authorization']);
         $this->assertSignedWith($after, 'renewed-secret');
     }
 
@@ -45,11 +45,11 @@ final class KeyRenewalTest extends WebhookTestCase
             $this->suiteCrm->awaitNoSendInTheBackground();
         }
 
-        $this->assertSame(
+        self::assertSame(
             ['Bearer ' . self::KEY, 'Bearer ' . self::KEY, 'Bearer renewed-key'],
             array_column(array_column($this->konnek->received(self::PATH), 'headers'), 'authorization')
         );
-        $this->assertSame(
+        self::assertSame(
             ['Bearer ' . self::KEY, 'Bearer ' . self::KEY, 'Bearer renewed-key'],
             array_column(array_column($this->konnek->received(self::KEYS_PATH), 'headers'), 'authorization')
         );
@@ -68,8 +68,8 @@ final class KeyRenewalTest extends WebhookTestCase
         $this->suiteCrm->createLead('Ott');
         $this->suiteCrm->awaitNoSendInTheBackground();
 
-        $this->assertCount(1, $this->konnek->received(self::KEYS_PATH));
-        $this->assertSame(
+        self::assertCount(1, $this->konnek->received(self::KEYS_PATH));
+        self::assertSame(
             'Bearer renewed-key',
             array_column(array_column($this->konnek->received(self::PATH), 'headers'), 'authorization')[2]
         );
@@ -89,10 +89,10 @@ final class KeyRenewalTest extends WebhookTestCase
         $this->suiteCrm->createRecord('Contacts', ['last_name' => 'Ott']);
         $this->suiteCrm->awaitNoSendInTheBackground();
 
-        $this->assertSame(
+        self::assertSame(
             ['Bearer ' . self::KEY, 'Bearer renewed-key', 'Bearer renewed-key'],
             array_column(array_column($this->konnek->received(self::PATH), 'headers'), 'authorization')
         );
-        $this->assertCount(1, $this->konnek->received(self::KEYS_PATH));
+        self::assertCount(1, $this->konnek->received(self::KEYS_PATH));
     }
 }

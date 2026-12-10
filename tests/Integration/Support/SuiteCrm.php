@@ -21,7 +21,18 @@ final class SuiteCrm
         private string $url,
         private string $dbPassword,
         private string $dbName,
-    ) {
+    ) {}
+
+    /** Where this host reaches SuiteCRM, and where SuiteCRM says it is. */
+    public function url(): string
+    {
+        return $this->url;
+    }
+
+    /** Lets SuiteCRM's PHP reach this address by a name, as its /etc/hosts says. */
+    public function knowHostAs(string $name, string $address): void
+    {
+        Docker::exec($this->containerId, ['sh', '-c', "echo '$address $name' >> /etc/hosts"]);
     }
 
     /** SuiteCRM's console installer, which writes the database schema and public/legacy/config.php. */
@@ -69,7 +80,7 @@ final class SuiteCrm
             ['name' => 'upgrade_zip', 'contents' => fopen($zip, 'r'), 'filename' => basename($zip)],
         ]])->getBody();
         // The Module Loader lists the uploaded package in a script: name, id the Install button sends, id, type, ...
-        preg_match("/var mti_data = \[\['[^']*', '([^']*)'/", $uploaded, $package)
+        preg_match("/var mti_data = \[\['[^']*', '([^']*)'/", $uploaded, $package) === 1
             || throw new \RuntimeException('the Module Loader did not list the uploaded package');
 
         $prepared = (string) $admin->post(
@@ -102,17 +113,17 @@ final class SuiteCrm
     ): string {
         $output = $this->php(
             <<<'PHP'
-            $subscription = BeanFactory::newBean('KonnekWebhookSubscriptions');
-            $subscription->name = $entered['name'];
-            $subscription->module_name = $entered['module'];
-            $subscription->events = encodeMultienumValue($entered['events']);
-            $subscription->address = $entered['address'];
-            $subscription->key_value = $entered['key'];
-            $subscription->signing_secret = $entered['signingSecret'];
-            $subscription->active = $entered['active'];
-            $subscription->save();
-            echo 'id=' . $subscription->id;
-            PHP,
+                $subscription = BeanFactory::newBean('KonnekWebhookSubscriptions');
+                $subscription->name = $entered['name'];
+                $subscription->module_name = $entered['module'];
+                $subscription->events = encodeMultienumValue($entered['events']);
+                $subscription->address = $entered['address'];
+                $subscription->key_value = $entered['key'];
+                $subscription->signing_secret = $entered['signingSecret'];
+                $subscription->active = $entered['active'];
+                $subscription->save();
+                echo 'id=' . $subscription->id;
+                PHP,
             compact('name', 'module', 'events', 'address', 'key', 'signingSecret', 'active')
         );
 
@@ -129,45 +140,53 @@ final class SuiteCrm
     {
         return $this->idIn($this->php(
             <<<'PHP'
-            $record = BeanFactory::newBean($entered['module']);
-            foreach ($entered['fields'] as $field => $value) {
-                $record->$field = $value;
-            }
-            $record->save();
-            echo 'id=' . $record->id;
-            PHP,
+                $record = BeanFactory::newBean($entered['module']);
+                foreach ($entered['fields'] as $field => $value) {
+                    $record->$field = $value;
+                }
+                $record->save();
+                echo 'id=' . $record->id;
+                PHP,
             compact('module', 'fields')
         ));
     }
 
-    /** Loads the record, as SuiteCRM's edit view does, changes these fields and saves it. */
+    /**
+     * Loads the record, as SuiteCRM's edit view does, changes these fields and saves it.
+     *
+     * @param array<string, string> $fields
+     */
     public function updateRecord(string $module, string $id, array $fields): void
     {
         $this->php(
             <<<'PHP'
-            $record = BeanFactory::getBean($entered['module'], $entered['id']);
-            foreach ($entered['fields'] as $field => $value) {
-                $record->$field = $value;
-            }
-            $record->save();
-            PHP,
+                $record = BeanFactory::getBean($entered['module'], $entered['id']);
+                foreach ($entered['fields'] as $field => $value) {
+                    $record->$field = $value;
+                }
+                $record->save();
+                PHP,
             compact('module', 'id', 'fields')
         );
     }
 
-    /** Saves the record without loading it first: a bean that carries an id of a record that exists. */
+    /**
+     * Saves the record without loading it first: a bean that carries an id of a record that exists.
+     *
+     * @param array<string, string> $fields
+     */
     public function saveRecordWithoutLoading(string $module, string $id, array $fields): void
     {
         $this->php(
             <<<'PHP'
-            $record = BeanFactory::newBean($entered['module']);
-            $record->id = $entered['id'];
-            $record->new_with_id = false;
-            foreach ($entered['fields'] as $field => $value) {
-                $record->$field = $value;
-            }
-            $record->save();
-            PHP,
+                $record = BeanFactory::newBean($entered['module']);
+                $record->id = $entered['id'];
+                $record->new_with_id = false;
+                foreach ($entered['fields'] as $field => $value) {
+                    $record->$field = $value;
+                }
+                $record->save();
+                PHP,
             compact('module', 'id', 'fields')
         );
     }
@@ -185,10 +204,10 @@ final class SuiteCrm
     {
         $this->php(
             <<<'PHP'
-            $record = BeanFactory::getBean($entered['module'], $entered['id']);
-            $record->load_relationship($entered['link']);
-            $record->{$entered['link']}->add($entered['relatedId']);
-            PHP,
+                $record = BeanFactory::getBean($entered['module'], $entered['id']);
+                $record->load_relationship($entered['link']);
+                $record->{$entered['link']}->add($entered['relatedId']);
+                PHP,
             compact('module', 'id', 'link', 'relatedId')
         );
     }
@@ -197,10 +216,10 @@ final class SuiteCrm
     {
         $this->php(
             <<<'PHP'
-            $record = BeanFactory::getBean($entered['module'], $entered['id']);
-            $record->load_relationship($entered['link']);
-            $record->{$entered['link']}->delete($entered['id'], $entered['relatedId']);
-            PHP,
+                $record = BeanFactory::getBean($entered['module'], $entered['id']);
+                $record->load_relationship($entered['link']);
+                $record->{$entered['link']}->delete($entered['id'], $entered['relatedId']);
+                PHP,
             compact('module', 'id', 'link', 'relatedId')
         );
     }
@@ -215,12 +234,12 @@ final class SuiteCrm
     {
         $this->php(
             <<<'PHP'
-            require_once 'custom/include/konnek_webhooks/KonnekWebhooksDeliveries.php';
-            $queued = KonnekWebhooksDeliveries::requeue($entered['ids'] ?? KonnekWebhooksDeliveries::failedIds());
-            if ($queued) {
-                KonnekWebhooksDeliveries::sendInBackground($queued);
-            }
-            PHP,
+                require_once 'custom/include/konnek_webhooks/KonnekWebhooksDeliveries.php';
+                $queued = KonnekWebhooksDeliveries::requeue($entered['ids'] ?? KonnekWebhooksDeliveries::failedIds());
+                if ($queued) {
+                    KonnekWebhooksDeliveries::sendInBackground($queued);
+                }
+                PHP,
             compact('ids')
         );
     }
@@ -230,13 +249,13 @@ final class SuiteCrm
     {
         $output = $this->php(
             <<<'PHP'
-            require_once 'custom/include/konnek_webhooks/KonnekWebhooksTestMessage.php';
-            $subscription = BeanFactory::getBean('KonnekWebhookSubscriptions', $entered['subscriptionId']);
-            echo 'result=' . KonnekWebhooksTestMessage::sendFor($subscription);
-            PHP,
+                require_once 'custom/include/konnek_webhooks/KonnekWebhooksTestMessage.php';
+                $subscription = BeanFactory::getBean('KonnekWebhookSubscriptions', $entered['subscriptionId']);
+                echo 'result=' . KonnekWebhooksTestMessage::sendFor($subscription);
+                PHP,
             compact('subscriptionId')
         );
-        preg_match('/^result=(.*)$/m', $output, $match) || throw new \RuntimeException("no result in: $output");
+        preg_match('/^result=(.*)$/m', $output, $match) === 1 || throw new \RuntimeException("no result in: $output");
 
         return $match[1];
     }
@@ -266,7 +285,10 @@ final class SuiteCrm
                 "SELECT status, reason_code, http_status FROM konnek_webhook_deliveries WHERE record_id = '$recordId'"
             );
             if ($row !== '' && !str_starts_with($row, "waiting\t")) {
-                return array_combine(['status', 'reason_code', 'http_status'], explode("\t", $row));
+                /** @var array{status: string, reason_code: string, http_status: string} $delivery */
+                $delivery = array_combine(['status', 'reason_code', 'http_status'], explode("\t", $row));
+
+                return $delivery;
             }
             usleep(50_000);
         } while (microtime(true) < $giveUp);
@@ -348,22 +370,32 @@ final class SuiteCrm
         );
     }
 
-    /** What the Commit button sends: the hidden fields of the form the Install step answered with. */
+    /**
+     * What the Commit button sends: the hidden fields of the form the Install step answered with.
+     *
+     * @return array<string, string>
+     */
     private function commitFormFields(string $page): array
     {
         $document = new \DOMDocument();
         @$document->loadHTML($page);
         $fields = [];
-        foreach ((new \DOMXPath($document))->query("//form[contains(@action, 'UpgradeWizard_commit')]//input[@name]") as $input) {
-            $fields[$input->getAttribute('name')] = $input->getAttribute('value');
+        $inputs = (new \DOMXPath($document))->query("//form[contains(@action, 'UpgradeWizard_commit')]//input[@name]");
+        foreach ($inputs === false ? [] : $inputs as $input) {
+            if ($input instanceof \DOMElement) {
+                $fields[$input->getAttribute('name')] = $input->getAttribute('value');
+            }
+        }
+        if ($fields === []) {
+            throw new \RuntimeException('the Module Loader showed no Commit form: ' . strip_tags($page));
         }
 
-        return $fields ?: throw new \RuntimeException('the Module Loader showed no Commit form: ' . strip_tags($page));
+        return $fields;
     }
 
     private function idIn(string $output): string
     {
-        if (!preg_match('/^id=([0-9a-f-]{36})$/m', $output, $match)) {
+        if (preg_match('/^id=([0-9a-f-]{36})$/m', $output, $match) !== 1) {
             throw new \RuntimeException("no id in what the script printed: $output");
         }
 

@@ -1,9 +1,10 @@
 <?php
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
 
-$mod_strings = array(
+$mod_strings = [
     'LBL_NAME' => 'Name',
     'LBL_MODULE_NAME' => 'Webhook-Zustellungen',
     'LBL_MODULE_TITLE' => 'Webhook-Zustellungen',
@@ -43,4 +44,4 @@ $mod_strings = array(
     'LBL_REASON_UNPROCESSABLE' => 'konnek hat die Nachricht erhalten, der Konnektor konnte sie aber nicht annehmen. Prüfen Sie das Eingabe-Mapping und das Eingabe-Schema in konnek.',
     'LBL_REASON_NO_BACKGROUND' => 'SuiteCRM konnte diese Nachricht nicht im Hintergrund senden.',
     'LBL_REASON_SUBSCRIPTION_DELETED' => 'Das Abonnement wurde gelöscht.',
-);
+];

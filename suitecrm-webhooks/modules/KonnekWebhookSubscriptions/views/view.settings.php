@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
@@ -11,13 +14,14 @@ class KonnekWebhookSubscriptionsViewSettings extends SugarView
     private const MODULE = 'KonnekWebhookSubscriptions';
 
     /** The form shows what is saved, or what was entered when a save was refused, with a message under each. */
-    public function display()
+    public function display(): void
     {
-        $errors = $this->view_object_map['konnek_errors'] ?? array();
-        $values = $errors ? $_POST : array(
+        /** @var array<string, string> $errors */
+        $errors = $this->view_object_map['konnek_errors'] ?? [];
+        $values = $errors !== [] ? $_POST : [
             'timeout_seconds' => KonnekWebhooksSettings::timeoutSeconds(),
             'keep_failed_days' => KonnekWebhooksSettings::keepFailedDays(),
-        );
+        ];
         echo '<h2 id="settings_title">' . $this->label('LBL_SETTINGS_TITLE') . '</h2>'
             . '<form method="post" action="index.php">'
             . '<input type="hidden" name="module" value="' . self::MODULE . '">'
@@ -27,7 +31,11 @@ class KonnekWebhookSubscriptionsViewSettings extends SugarView
             . '<button type="submit" id="save_settings">' . $this->label('LBL_SAVE') . '</button></form>';
     }
 
-    private function field($name, $label, $hint, array $values, array $errors)
+    /**
+     * @param array<array-key, mixed> $values
+     * @param array<string, string> $errors
+     */
+    private function field(string $name, string $label, string $hint, array $values, array $errors): string
     {
         return '<p><label id="' . $name . '_label" for="' . $name . '">' . $this->label($label) . '</label> '
             . '<input type="text" id="' . $name . '" name="' . $name . '" value="' . $this->e($values[$name] ?? '') . '">'
@@ -35,13 +43,13 @@ class KonnekWebhookSubscriptionsViewSettings extends SugarView
             . '<span id="' . $name . '_hint">' . $this->label($hint) . '</span></p>';
     }
 
-    private function label($label)
+    private function label(string $label): string
     {
         return $this->e(translate($label, self::MODULE));
     }
 
-    private function e($text)
+    private function e(mixed $text): string
     {
-        return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
+        return htmlspecialchars(is_scalar($text) ? (string) $text : '', ENT_QUOTES, 'UTF-8');
     }
 }

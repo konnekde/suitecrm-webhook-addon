@@ -1,11 +1,23 @@
 {
     "name": "konnek/suitecrm-webhook-addon",
-    "description": "Integration tests of the konnek webhooks add-on for SuiteCRM 8 (dev dependencies only)",
+    "description": "The konnek webhooks add-on for SuiteCRM 8: its integration tests and quality gate (dev dependencies only)",
     "type": "project",
+    "license": "Apache-2.0",
+    "require": {
+        "php": ">=8.2"
+    },
     "require-dev": {
-        "phpunit/phpunit": "^12.0",
+        "deptrac/deptrac": "^4.7",
+        "friendsofphp/php-cs-fixer": "^3.95",
         "guzzlehttp/guzzle": "^7.9",
-        "testcontainers/testcontainers": "0.2.0"
+        "phpmd/phpmd": "^3.0",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.1",
+        "phpstan/phpstan-strict-rules": "^2.1",
+        "phpunit/phpunit": "^12.0",
+        "testcontainers/testcontainers": "0.2.0",
+        "tomasvotruba/cognitive-complexity": "^1.3"
     },
     "autoload-dev": {
         "psr-4": {
@@ -13,6 +25,9 @@
         }
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.3.0"
+        }
     }
 }

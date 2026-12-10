@@ -1,51 +1,58 @@
 <?php
-$manifest = array(
-    'acceptable_sugar_flavors' => array('CE'),
-    'acceptable_suitecrm_versions' => array('regex_matches' => array('^8\.')),
+
+$manifest = [
+    'acceptable_sugar_flavors' => ['CE'],
+    'acceptable_suitecrm_versions' => ['regex_matches' => ['^8\.']],
     'author' => 'konnek',
-    'description' => 'Starts a konnektor in konnek when a record is created, changed, deleted or linked in SuiteCRM',
+    // The style works around SuiteCRM's Module Loader template and theme: the grid of uploaded packages writes this
+    // description as HTML. Its Install button is a submit and its Delete Package button a plain button, which the
+    // theme sets 4px apart, and content-box keeps the column headers from running into each other. SuiteCRM drops
+    // the style from the description it keeps for the installed package, so the installed grid is not covered.
+    'description' => 'Sends SuiteCRM record changes to konnek'
+        . '<style>#patch_downloads .yui-dt-liner{box-sizing:content-box}'
+        . '#patch_downloads input[type=button]{margin-bottom:0}</style>',
     'is_uninstallable' => true,
     'name' => 'konnek webhooks',
     'published_date' => '2026-10-23',
     'type' => 'module',
-    'version' => '1.0.0',
-);
+    'version' => '0.0.0',
+];
 
-$installdefs = array(
+$installdefs = [
     'id' => 'konnek_webhooks',
-    'beans' => array(
-        array(
+    'beans' => [
+        [
             'module' => 'KonnekWebhookSubscriptions',
             'class' => 'KonnekWebhookSubscription',
             'path' => 'modules/KonnekWebhookSubscriptions/KonnekWebhookSubscription.php',
             'tab' => false,
-        ),
-        array(
+        ],
+        [
             'module' => 'KonnekWebhookDeliveries',
             'class' => 'KonnekWebhookDelivery',
             'path' => 'modules/KonnekWebhookDeliveries/KonnekWebhookDelivery.php',
             'tab' => false,
-        ),
-    ),
-    'copy' => array(
-        array(
+        ],
+    ],
+    'copy' => [
+        [
             'from' => '<basepath>/modules/KonnekWebhookSubscriptions',
             'to' => 'modules/KonnekWebhookSubscriptions',
-        ),
-        array(
+        ],
+        [
             'from' => '<basepath>/modules/KonnekWebhookDeliveries',
             'to' => 'modules/KonnekWebhookDeliveries',
-        ),
-        array(
+        ],
+        [
             'from' => '<basepath>/include',
             'to' => 'custom/include/konnek_webhooks',
-        ),
-    ),
-    'administration' => array(
-        array('from' => '<basepath>/administration/konnek_webhooks.php'),
-    ),
-    'logic_hooks' => array(
-        array(
+        ],
+    ],
+    'administration' => [
+        ['from' => '<basepath>/administration/konnek_webhooks.php'],
+    ],
+    'logic_hooks' => [
+        [
             'module' => '',
             'hook' => 'after_entry_point',
             'order' => 100,
@@ -53,28 +60,28 @@ $installdefs = array(
             'file' => 'custom/include/konnek_webhooks/KonnekWebhooksFailedCountLabel.php',
             'class' => 'KonnekWebhooksFailedCountLabel',
             'function' => 'afterEntryPoint',
-        ),
-    ),
-    'language' => array(
-        array(
+        ],
+    ],
+    'language' => [
+        [
             'from' => '<basepath>/language/Administration.en_us.php',
             'to_module' => 'Administration',
             'language' => 'en_us',
-        ),
-        array(
+        ],
+        [
             'from' => '<basepath>/language/application.en_us.php',
             'to_module' => 'application',
             'language' => 'en_us',
-        ),
-        array(
+        ],
+        [
             'from' => '<basepath>/language/Administration.de_DE.php',
             'to_module' => 'Administration',
             'language' => 'de_DE',
-        ),
-        array(
+        ],
+        [
             'from' => '<basepath>/language/application.de_DE.php',
             'to_module' => 'application',
             'language' => 'de_DE',
-        ),
-    ),
-);
+        ],
+    ],
+];

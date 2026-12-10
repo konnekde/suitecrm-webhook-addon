@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
@@ -8,27 +11,33 @@ require_once 'custom/include/konnek_webhooks/KonnekWebhooksDeliveries.php';
 
 class KonnekWebhookDeliveriesController extends SugarController
 {
-    public function action_resend()
+    public function action_resend(): void
     {
-        $this->resend(array((string) ($_REQUEST['record'] ?? '')));
+        $record = $_REQUEST['record'] ?? '';
+        $this->resend([is_string($record) ? $record : '']);
     }
 
-    public function action_resend_selected()
+    public function action_resend_selected(): void
     {
-        $this->resend((array) ($_REQUEST['selected'] ?? array()));
+        $selected = $_REQUEST['selected'] ?? [];
+        $this->resend(array_values(array_filter(is_array($selected) ? $selected : [$selected], 'is_string')));
     }
 
-    public function action_resend_all_failed()
+    public function action_resend_all_failed(): void
     {
         $this->resend(KonnekWebhooksDeliveries::failedIds());
     }
 
-    /** Only an administrator sends again; the failed ones among these go back to Waiting and are sent in one process. */
-    private function resend(array $deliveryIds)
+    /**
+     * Only an administrator sends again; the failed ones among these go back to Waiting and are sent in one process.
+     *
+     * @param list<string> $deliveryIds
+     */
+    private function resend(array $deliveryIds): void
     {
         KonnekWebhooksAdministrator::only();
         $queued = KonnekWebhooksDeliveries::requeue($deliveryIds);
-        if ($queued) {
+        if ($queued !== []) {
             KonnekWebhooksDeliveries::sendInBackground($queued);
         }
         $this->set_redirect('index.php?module=KonnekWebhookDeliveries&action=index&sending=1');

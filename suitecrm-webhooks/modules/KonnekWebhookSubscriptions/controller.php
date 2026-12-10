@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
@@ -10,13 +13,15 @@ require_once 'custom/include/konnek_webhooks/KonnekWebhooksTestMessage.php';
 
 class KonnekWebhookSubscriptionsController extends SugarController
 {
-    private $refused = false;
+    private bool $refused = false;
 
     /** A form the browser's checks did not stop comes back with every value and its messages. */
-    public function action_save()
+    public function action_save(): void
     {
-        $errors = KonnekWebhooksSubscriptionForm::errors($this->bean);
-        if ($errors) {
+        /** @var KonnekWebhookSubscription $subscription */
+        $subscription = $this->bean;
+        $errors = KonnekWebhooksSubscriptionForm::errors($subscription);
+        if ($errors !== []) {
             $this->refused = true;
             $this->view = 'edit';
             $this->view_object_map['konnek_errors'] = $errors;
@@ -27,25 +32,27 @@ class KonnekWebhookSubscriptionsController extends SugarController
     }
 
     /** Only an administrator checks the connection; the result is shown above the subscription's page. */
-    public function action_send_test()
+    public function action_send_test(): void
     {
         KonnekWebhooksAdministrator::only();
-        $this->view_object_map['konnek_test_result'] = KonnekWebhooksTestMessage::sendFor($this->bean);
+        /** @var KonnekWebhookSubscription $subscription */
+        $subscription = $this->bean;
+        $this->view_object_map['konnek_test_result'] = KonnekWebhooksTestMessage::sendFor($subscription);
         $this->view = 'detail';
     }
 
-    public function action_settings()
+    public function action_settings(): void
     {
         KonnekWebhooksAdministrator::only();
         $this->view = 'settings';
     }
 
     /** Both values are saved, or neither: a refused save returns to the form with the values entered. */
-    public function action_save_settings()
+    public function action_save_settings(): void
     {
         KonnekWebhooksAdministrator::only();
         $errors = KonnekWebhooksSettings::errors($_POST);
-        if ($errors) {
+        if ($errors !== []) {
             $this->view = 'settings';
             $this->view_object_map['konnek_errors'] = $errors;
 
@@ -55,7 +62,7 @@ class KonnekWebhookSubscriptionsController extends SugarController
         $this->set_redirect('index.php?module=KonnekWebhookSubscriptions&action=settings');
     }
 
-    protected function post_save()
+    protected function post_save(): void
     {
         if (!$this->refused) {
             parent::post_save();

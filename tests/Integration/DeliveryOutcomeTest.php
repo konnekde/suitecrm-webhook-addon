@@ -23,7 +23,7 @@ final class DeliveryOutcomeTest extends WebhookTestCase
 
         $leadId = $this->suiteCrm->createLead('Berg');
 
-        $this->assertSame(
+        self::assertSame(
             ['status' => 'failed', 'reason_code' => $reasonCode, 'http_status' => $httpStatus],
             $this->suiteCrm->awaitDelivery($leadId)
         );
@@ -50,7 +50,7 @@ final class DeliveryOutcomeTest extends WebhookTestCase
 
         $leadId = $this->suiteCrm->createLead('Berg');
 
-        $this->assertSame(
+        self::assertSame(
             ['status' => 'failed', 'reason_code' => 'unreachable', 'http_status' => '0'],
             $this->suiteCrm->awaitDelivery($leadId)
         );
@@ -73,8 +73,8 @@ final class DeliveryOutcomeTest extends WebhookTestCase
 
         $this->suiteCrm->deleteRecord('Leads', $leadId);
 
-        $this->assertSame('refused', $this->suiteCrm->awaitDelivery($leadId)['reason_code']);
-        $this->assertSame('1', $this->suiteCrm->sql("SELECT deleted FROM leads WHERE id = '$leadId'"));
+        self::assertSame('refused', $this->suiteCrm->awaitDelivery($leadId)['reason_code']);
+        self::assertSame('1', $this->suiteCrm->sql("SELECT deleted FROM leads WHERE id = '$leadId'"));
     }
 
     public function testALinkIsMadeWhenKonnekRefusesItsDelivery(): void
@@ -86,8 +86,8 @@ final class DeliveryOutcomeTest extends WebhookTestCase
 
         $this->suiteCrm->link('Contacts', $contactId, 'accounts', $accountId);
 
-        $this->assertSame('refused', $this->suiteCrm->awaitDelivery($contactId)['reason_code']);
-        $this->assertSame(
+        self::assertSame('refused', $this->suiteCrm->awaitDelivery($contactId)['reason_code']);
+        self::assertSame(
             $accountId,
             $this->suiteCrm->sql("SELECT account_id FROM accounts_contacts WHERE contact_id = '$contactId' AND deleted = 0")
         );
@@ -104,8 +104,8 @@ final class DeliveryOutcomeTest extends WebhookTestCase
             $this->suiteCrm->enableExec();
         }
 
-        $this->assertSame('no_background', $this->suiteCrm->awaitDelivery($leadId)['reason_code']);
-        $this->assertSame([], $this->messagesReceived());
+        self::assertSame('no_background', $this->suiteCrm->awaitDelivery($leadId)['reason_code']);
+        self::assertSame([], $this->messagesReceived());
     }
 
     public function testASlowKonnekDoesNotHoldUpTheSave(): void
@@ -117,7 +117,7 @@ final class DeliveryOutcomeTest extends WebhookTestCase
         $this->suiteCrm->createLead('Berg');
         $tookSeconds = microtime(true) - $startedAt;
 
-        $this->assertLessThan(5, $tookSeconds);
+        self::assertLessThan(5, $tookSeconds);
         $this->suiteCrm->stopSendsInTheBackground();
     }
 }

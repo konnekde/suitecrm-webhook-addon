@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
@@ -9,7 +12,7 @@ class KonnekWebhookSubscriptionsViewList extends ViewList
      * SuiteCRM 8 shows the add-on's screens without the module menu that holds Create, so the list offers it itself;
      * with no subscription yet it also says what to do, in place of SuiteCRM's own empty-list text.
      */
-    public function display()
+    public function display(): void
     {
         echo '<a id="create_subscription" href="index.php?module=KonnekWebhookSubscriptions&amp;action=EditView'
             . '&amp;return_module=KonnekWebhookSubscriptions&amp;return_action=DetailView">'

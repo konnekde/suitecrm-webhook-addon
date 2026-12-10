@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
@@ -10,14 +13,14 @@ require_once 'custom/include/konnek_webhooks/KonnekWebhooksSender.php';
 final class KonnekWebhooksTestMessage
 {
     /** Sends the subscription's test message from this request, writing no delivery, and answers what to tell. */
-    public static function sendFor($subscription)
+    public static function sendFor(KonnekWebhookSubscription $subscription): string
     {
         $answer = (new KonnekWebhooksSender())->post(
-            $subscription->address,
-            $subscription->key_value,
-            $subscription->signing_secret,
+            (string) $subscription->address,
+            (string) $subscription->key_value,
+            (string) $subscription->signing_secret,
             create_guid(),
-            json_encode(
+            (string) json_encode(
                 KonnekWebhooksPayload::test($subscription),
                 JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
             )

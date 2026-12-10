@@ -1,9 +1,10 @@
 <?php
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
 
-$mod_strings = array(
+$mod_strings = [
     'LBL_NAME' => 'Name',
     'LBL_MODULE_NAME_FIELD' => 'Module',
     'LBL_EVENTS' => 'Events',
@@ -29,4 +30,4 @@ $mod_strings = array(
     'LBL_REQUIRED' => 'Required.',
     'LBL_NO_EVENT' => 'Tick at least one event.',
     'LBL_BAD_ADDRESS' => 'Enter the address konnek showed you, starting with http:// or https://.',
-);
+];

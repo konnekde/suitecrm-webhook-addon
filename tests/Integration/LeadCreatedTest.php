@@ -16,37 +16,38 @@ final class LeadCreatedTest extends WebhookTestCase
 
         $delivery = $this->suiteCrm->awaitDelivery($leadId);
         $received = $this->konnek->received(self::PATH);
-        $this->assertCount(1, $received, 'konnek received one message');
+        self::assertCount(1, $received, 'konnek received one message');
         $request = $received[0];
-        $this->assertSame('POST', $request['method']);
-        $this->assertSame('application/json', $request['headers']['content-type']);
-        $this->assertSame('Bearer ' . self::KEY, $request['headers']['authorization']);
-        $this->assertMatchesRegularExpression(self::UUID, $request['headers']['konnek-delivery-id']);
+        self::assertSame('POST', $request['method']);
+        self::assertSame('application/json', $request['headers']['content-type']);
+        self::assertSame('Bearer ' . self::KEY, $request['headers']['authorization']);
+        self::assertMatchesRegularExpression(self::UUID, $request['headers']['konnek-delivery-id']);
         $this->assertSignedWith($request, self::SECRET);
 
-        $message = json_decode($request['body'], true, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame('created', $message['event']);
-        $this->assertSame('Leads', $message['module']);
-        $this->assertSame($leadId, $message['record_id']);
-        $this->assertSame('New Leads', $message['subscription']);
-        $this->assertMatchesRegularExpression('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $message['occurred_at']);
-        $this->assertEqualsWithDelta(time(), strtotime($message['occurred_at']), 60);
-        $this->assertSame('Berg', $message['record']['last_name']);
-        $this->assertSame('Asked for an offer', $message['record']['description']);
+        $message = $this->messageIn($request);
+        self::assertSame('created', $message['event']);
+        self::assertSame('Leads', $message['module']);
+        self::assertSame($leadId, $message['record_id']);
+        self::assertSame('New Leads', $message['subscription']);
+        self::assertMatchesRegularExpression('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $message['occurred_at']);
+        self::assertEqualsWithDelta(time(), strtotime($message['occurred_at']), 60);
+        self::assertSame('Berg', $message['record']['last_name']);
+        self::assertSame('Asked for an offer', $message['record']['description']);
         foreach (['related_module', 'related_id', 'relationship'] as $key) {
-            $this->assertArrayNotHasKey($key, $message);
+            self::assertArrayNotHasKey($key, $message);
         }
         $keys = array_keys($message['record']);
         sort($keys);
-        $this->assertSame($this->goldenKeys('lead_record_keys.json'), $keys, 'the fields of a lead record');
+        self::assertSame($this->goldenKeys('lead_record_keys.json'), $keys, 'the fields of a lead record');
 
-        $this->assertSame('sent', $delivery['status']);
+        self::assertSame('sent', $delivery['status']);
     }
 
     /** @return list<string> */
     private function goldenKeys(string $file): array
     {
-        $keys = json_decode(file_get_contents(__DIR__ . '/golden/' . $file), true, 512, JSON_THROW_ON_ERROR);
+        /** @var list<string> $keys */
+        $keys = json_decode((string) file_get_contents(__DIR__ . '/golden/' . $file), true, 512, JSON_THROW_ON_ERROR);
         sort($keys);
 
         return $keys;

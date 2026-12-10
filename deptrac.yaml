@@ -1,0 +1,99 @@
+# Who may name whom. The add-on has no namespaces (SuiteCRM loads its files by path and expects fixed global class
+# names), so the layers are cut by directory and class name. What this keeps true, and what each violation means:
+#   Core         the add-on's logic in include/ works on the beans but names no controller or view (the SuiteCRM
+#                screens depend on it, never the other way round), and reads no request input: it is handed the values.
+#   Hooks        the hook registry, the one piece of Core a bean (and the uninstall script) may name.
+#   Bean         the entities name the hook registry and SuiteCRM, no other add-on logic.
+#   Script       the uninstall script names Core and SuiteCRM.
+#   Controller, View   the SuiteCRM screens of a module name Core, the beans and SuiteCRM, not each other.
+#   Tests        use their own tooling only: no add-on class (the add-on runs in a SuiteCRM container), and the add-on
+#                never names a test class.
+# A class in no layer fails the run (--fail-on-uncovered): a new class has to be placed, and a new SuiteCRM class the
+# add-on starts to name has to be added to the SuiteCrm layer on purpose.
+deptrac:
+  paths:
+    - ./suitecrm-webhooks
+    - ./tests
+  analyser:
+    types:
+      - class
+      - class_superglobal
+      - file
+      - use
+      - function
+      - function_superglobal
+  layers:
+    - name: Core
+      collectors:
+        - type: bool
+          must:
+            - type: directory
+              value: suitecrm-webhooks/include/.*
+          must_not:
+            - type: directory
+              value: suitecrm-webhooks/include/KonnekWebhooksHookRegistry\.php
+    - name: Hooks
+      collectors:
+        - type: directory
+          value: suitecrm-webhooks/include/KonnekWebhooksHookRegistry\.php
+    - name: Script
+      collectors:
+        - type: directory
+          value: suitecrm-webhooks/scripts/.*
+    - name: Bean
+      collectors:
+        - type: directory
+          value: suitecrm-webhooks/modules/[^/]+/KonnekWebhook[^/]+\.php
+    - name: Controller
+      collectors:
+        - type: directory
+          value: suitecrm-webhooks/modules/[^/]+/controller\.php
+    - name: View
+      collectors:
+        - type: directory
+          value: suitecrm-webhooks/modules/[^/]+/views/.*
+    - name: Tests
+      collectors:
+        - type: directory
+          value: tests/.*
+    - name: SuiteCrm
+      collectors:
+        - type: classNameRegex
+          value: '/^(Administration|Basic|BeanFactory|CacheManager|DBManagerFactory|LanguageManager|LoggerManager|SugarBean|SugarController|SugarView|TimeDate|User|VardefManager|ViewDetail|ViewEdit|ViewList)$/'
+    - name: TestTooling
+      collectors:
+        - type: classNameRegex
+          value: '/^(GuzzleHttp|PHPUnit|Psr|Symfony|Testcontainers)\\/'
+    - name: RequestInput
+      collectors:
+        - type: superglobal
+          value:
+            - _GET
+            - _POST
+            - _REQUEST
+  ruleset:
+    Core:
+      - SuiteCrm
+      - Bean
+    Hooks:
+      - SuiteCrm
+      - Core
+    Bean:
+      - Hooks
+      - SuiteCrm
+    Script:
+      - Core
+      - Hooks
+      - SuiteCrm
+    Controller:
+      - Core
+      - Bean
+      - SuiteCrm
+      - RequestInput
+    View:
+      - Core
+      - Bean
+      - SuiteCrm
+      - RequestInput
+    Tests:
+      - TestTooling

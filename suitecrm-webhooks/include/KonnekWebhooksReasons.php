@@ -1,4 +1,7 @@
 <?php
+
+declare(strict_types=1);
+
 if (!defined('sugarEntry') || !sugarEntry) {
     die('Not A Valid Entry Point');
 }
@@ -10,7 +13,7 @@ final class KonnekWebhooksReasons
     private const MODULE = 'KonnekWebhookDeliveries';
 
     /** The sentence the administrator reads for a reason code, in the language of the administrator's session. */
-    public static function textOf($reasonCode, $httpStatus)
+    public static function textOf(string $reasonCode, int $httpStatus): string
     {
         switch ($reasonCode) {
             case 'timeout':

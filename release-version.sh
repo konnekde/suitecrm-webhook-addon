@@ -1,9 +1,10 @@
 #!/bin/bash
-# Computes the next release version of the SuiteCRM add-on and stamps it into suitecrm-webhooks/manifest.php.
+# Computes the next release version of the SuiteCRM add-on and stamps it into the working copy's
+# suitecrm-webhooks/manifest.php (for the zip build; nothing is committed).
 # Usage: release-version.sh <patch|minor|major> [repo dir]   (default repo dir: next to this script)
-# The current version is the highest vX.Y.Z git tag; with no such tag the manifest's own version is the
-# first release and stays as it is. The version and published_date (today, UTC) lines are rewritten,
-# nothing else, and the next version (X.Y.Z, no v) is printed.
+# The current version is the highest vX.Y.Z git tag; with no such tag the first release is 1.0.0.
+# The version and published_date (today, UTC) lines are rewritten, nothing else, and the next version
+# (X.Y.Z, no v) is printed.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" &>/dev/null && pwd)"
@@ -28,7 +29,7 @@ fi
 
 current="$(git -C "$REPO_DIR" tag --list 'v*' --sort=-v:refname | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sed -n 1p)"
 if [ -z "$current" ]; then
-    next="$(sed -nE "s/^    'version' => '([^']*)',\$/\1/p" "$MANIFEST")"
+    next="1.0.0"
 else
     IFS=. read -r major minor patch <<<"${current#v}"
     case "$BUMP" in

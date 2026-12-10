@@ -15,6 +15,7 @@ jobs:
         run: |
           bash build-suitecrm-webhooks_selftest.sh
           bash release-version_selftest.sh
+          bash release-bump_selftest.sh
 
       - name: Build the add-on zip
         run: bash build-suitecrm-webhooks.sh
@@ -37,6 +38,23 @@ jobs:
           bash scan-secrets_selftest.sh
           bash scan-secrets.sh
 
+  # The quality gate (check.sh): composer, PHP 8.2 lint, php-cs-fixer, phpstan, phpmd, deptrac, shellcheck, secrets.
+  # fetch-depth 0 for the gitleaks history scan inside it; the SuiteCRM sources PHPStan reads are cached per version.
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/cache@v4
+        with:
+          path: target/suitecrm-legacy
+          key: suitecrm-legacy-${{ hashFiles('run-integration-tests.sh') }}
+
+      - name: Quality gate
+        run: bash check.sh
+
   # The add-on in a real SuiteCRM 8 with a MockServer standing in for konnek; only Docker is needed.
   integration:
     runs-on: ubuntu-latest
@@ -45,3 +63,39 @@ jobs:
 
       - name: Integration tests
         run: bash run-integration-tests.sh
+
+  # Once everything above passed on main: the Conventional Commits since the last vX.Y.Z tag decide the
+  # next semver (BREAKING -> major, feat -> minor, fix -> patch, anything else -> no release). main only
+  # takes pull requests, so nothing is committed: the version is stamped into the checkout's manifest.php,
+  # the zip is built from it, and the tag and the GitHub release with the zip are created through the API.
+  release:
+    needs: [build, check, secrets, integration]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide the next version
+        id: version
+        run: |
+          bump="$(bash release-bump.sh)"
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+          if [ "$bump" != none ]; then
+              echo "version=$(bash release-version.sh "$bump")" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the add-on zip
+        if: steps.version.outputs.bump != 'none'
+        run: bash build-suitecrm-webhooks.sh
+
+      - name: Tag and publish the release with the zip
+        if: steps.version.outputs.bump != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "v$VERSION" target/suitecrm-webhooks.zip --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
