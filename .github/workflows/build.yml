@@ -16,14 +16,20 @@ jobs:
           bash build-suitecrm-webhooks_selftest.sh
           bash release-version_selftest.sh
           bash release-bump_selftest.sh
+          bash konnek-webhooks-settings_selftest.sh
+          bash build-settings-script_selftest.sh
 
-      - name: Build the add-on zip
-        run: bash build-suitecrm-webhooks.sh
+      - name: Build the add-on zip and the settings script
+        run: |
+          bash build-suitecrm-webhooks.sh
+          bash build-settings-script.sh
 
       - uses: actions/upload-artifact@v4
         with:
           name: suitecrm-webhooks
-          path: target/suitecrm-webhooks.zip
+          path: |
+            target/suitecrm-webhooks-*.zip
+            target/konnek-webhooks-settings.sh
 
   # gitleaks over every commit and the working tree: this repository is public.
   secrets:
@@ -89,13 +95,15 @@ jobs:
               echo "version=$(bash release-version.sh "$bump")" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build the add-on zip
+      - name: Build the add-on zip and the settings script
         if: steps.version.outputs.bump != 'none'
-        run: bash build-suitecrm-webhooks.sh
+        run: |
+          bash build-suitecrm-webhooks.sh
+          bash build-settings-script.sh
 
-      - name: Tag and publish the release with the zip
+      - name: Tag and publish the release with the zip and the settings script
         if: steps.version.outputs.bump != 'none'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
-        run: gh release create "v$VERSION" target/suitecrm-webhooks.zip --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+        run: gh release create "v$VERSION" "target/suitecrm-webhooks-$VERSION.zip" target/konnek-webhooks-settings.sh --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes

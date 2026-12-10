@@ -34,6 +34,34 @@ final class Stack
         return self::$instance ??= self::start(false);
     }
 
+    /** A stack of its own, shared with no other test: for a test that changes which add-on version is installed. */
+    public static function ownWithoutAddOn(): self
+    {
+        return self::start(false);
+    }
+
+    /** The zip run-integration-tests.sh built from the add-on in this checkout, named after the manifest's version. */
+    public static function builtZip(): string
+    {
+        $zip = getenv('ADDON_ZIP');
+        if ($zip === false || $zip === '') {
+            throw new \RuntimeException('ADDON_ZIP is not set: run the tests with run-integration-tests.sh');
+        }
+
+        return dirname(__DIR__, 3) . '/' . $zip;
+    }
+
+    /** The settings script run-integration-tests.sh built, with the add-on's PHP at its end. */
+    public static function builtSettingsScript(): string
+    {
+        $script = getenv('SETTINGS_SCRIPT');
+        if ($script === false || $script === '') {
+            throw new \RuntimeException('SETTINGS_SCRIPT is not set: run the tests with run-integration-tests.sh');
+        }
+
+        return dirname(__DIR__, 3) . '/' . $script;
+    }
+
     private static function start(bool $installAddOn): self
     {
         $image = getenv('SUITECRM_TEST_IMAGE');
@@ -84,7 +112,7 @@ final class Stack
         );
         $crm->install($db->getAddress());
         if ($installAddOn) {
-            $crm->installAddOn(dirname(__DIR__, 3) . '/target/suitecrm-webhooks.zip');
+            $crm->installAddOn(self::builtZip());
         }
 
         return new self(

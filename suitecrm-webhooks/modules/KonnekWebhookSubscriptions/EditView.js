@@ -8,7 +8,9 @@
     function problems() {
         var messages = window.konnekFormMessages;
         var found = {};
-        ['name', 'module_name', 'key_value', 'signing_secret'].forEach(function (id) {
+        // A saved subscription keeps its key and signing secret when these are left empty.
+        var saved = document.getElementsByName('record')[0].value !== '';
+        (saved ? ['name', 'module_name'] : ['name', 'module_name', 'key_value', 'signing_secret']).forEach(function (id) {
             if (valueOf(id) === '') {
                 found[id] = messages.required;
             }

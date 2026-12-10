@@ -29,8 +29,8 @@ Only Docker is needed on the machine. PHPUnit and testcontainers-php run in a co
 
 | Rule | Enforced by |
 |---|---|
-| Tests drive SuiteCRM from outside (its web pages, the container's shell, its database through `SuiteCrm::sql()`) and name no add-on class. | `deptrac.yaml`: `Tests: [TestTooling]` |
-| One stack per run: `Stack::get()` starts SuiteCRM, MariaDB and MockServer once and installs the add-on through the Module Loader. No other test starts or drives SuiteCRM. | review only |
+| Tests drive SuiteCRM from outside (its web pages, the container's shell, its database through `SuiteCrm::sql()`) and name no add-on class. A test that needs a user's view of SuiteCRM makes the user with `SuiteCrm::createUser()` (no administrator, no role; gone after the test) and drives the pages and GraphQL as that user through `signedInAs()` (`Session`); `administrator()` is the same for the administrator. | `deptrac.yaml`: `Tests: [TestTooling]` |
+| One stack per run: `Stack::get()` starts SuiteCRM, MariaDB and MockServer once and installs the add-on through the Module Loader. No other test starts or drives SuiteCRM, except a test that changes which version is installed: `UpgradeTest` starts a stack of its own with `Stack::ownWithoutAddOn()`, and so do `SubscriptionBackupTest` (a second SuiteCRM with a key of its own) and `SettingsScriptTest` (one with the v1.0.0 release, downloaded into `target/` and checked against its SHA-256). | review only |
 | Every test starts clean. `WebhookTestCase::setUp` resets MockServer and `tearDown` calls `removeWhatTheTestMade()`. | `WebhookTestCase` (every test extends it); review only for a test that does not |
 | konnek is a MockServer. No test calls a real external address. A host that must not resolve uses a `.invalid` name (`http://konnek.invalid/x` in `DeliveryOutcomeTest`). | review only |
 | A container waits for a log line, never for a port. `Stack` uses `WaitForLog('started on port: 1080')` and `WaitForLog('resuming normal operations')`. | review only |
@@ -91,7 +91,7 @@ Neither exists yet, and neither is enforced.
 
 ## Screenshots
 
-`bash make-screenshots.sh` walks a real browser through the add-on and writes `docs/screenshots/*.png`. It is not part of the default run: `phpunit.xml` lists only `tests/Integration`. The script fails when one of the 19 expected pictures is missing or empty. Commit the new pictures when a screen changes. Enforced by: `make-screenshots.sh` (the `EXPECTED` list and the size check).
+`bash make-screenshots.sh` walks a real browser through the add-on and writes `docs/screenshots/*.png`. It is not part of the default run: `phpunit.xml` lists only `tests/Integration`. The script fails when one of the 20 expected pictures is missing or empty. Commit the new pictures when a screen changes. Enforced by: `make-screenshots.sh` (the `EXPECTED` list and the size check).
 
 ## Scripts
 

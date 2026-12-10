@@ -15,11 +15,19 @@ class KonnekWebhookSubscriptionsController extends SugarController
 {
     private bool $refused = false;
 
+    /** Every screen and action of the module is the administrator's: the subscriptions hold the key and the signing secret. */
+    public function process(): void
+    {
+        KonnekWebhooksAdministrator::only();
+        parent::process();
+    }
+
     /** A form the browser's checks did not stop comes back with every value and its messages. */
     public function action_save(): void
     {
         /** @var KonnekWebhookSubscription $subscription */
         $subscription = $this->bean;
+        $subscription->keepStoredSecretsWhenEmpty();
         $errors = KonnekWebhooksSubscriptionForm::errors($subscription);
         if ($errors !== []) {
             $this->refused = true;

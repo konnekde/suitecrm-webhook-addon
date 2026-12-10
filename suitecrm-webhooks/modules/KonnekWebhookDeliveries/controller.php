@@ -11,6 +11,13 @@ require_once 'custom/include/konnek_webhooks/KonnekWebhooksDeliveries.php';
 
 class KonnekWebhookDeliveriesController extends SugarController
 {
+    /** Every screen and action of the module is the administrator's: a delivery carries the message that was sent. */
+    public function process(): void
+    {
+        KonnekWebhooksAdministrator::only();
+        parent::process();
+    }
+
     public function action_resend(): void
     {
         $record = $_REQUEST['record'] ?? '';

@@ -48,9 +48,7 @@ final class KonnekWebhooksKeyRenewal
     private static function store(array $holders, array $renewed): void
     {
         foreach ($holders as $holder) {
-            $holder->key_value = $renewed['key'];
-            $holder->signing_secret = $renewed['signing_secret'];
-            $holder->save();
+            $holder->saveRenewedKeys($renewed['key'], $renewed['signing_secret']);
         }
     }
 

@@ -13,6 +13,8 @@ final class SuiteCrm
     private const ADMIN_PASSWORD = 'Admin-password-1';
     private const WEBROOT = '/var/www/html';
     private const WITHOUT_EXEC_INI = '/usr/local/etc/php/conf.d/zz-konnek-without-exec.ini';
+    private const ADD_ON_SCRIPTS = self::WEBROOT . '/public/legacy/custom/include/konnek_webhooks/';
+    private const MODULE_LOADER = '/legacy/index.php?module=Administration&view=module&action=UpgradeWizard';
     private const ADD_ON_FILE = self::WEBROOT . '/public/legacy/custom/Extension/modules/Administration/Ext/Administration/konnek_webhooks.php';
 
     public function __construct(
@@ -22,6 +24,18 @@ final class SuiteCrm
         private string $dbPassword,
         private string $dbName,
     ) {}
+
+    /** The Docker container SuiteCRM runs in, as an administrator names it to docker exec. */
+    public function containerId(): string
+    {
+        return $this->containerId;
+    }
+
+    /** What an administrator would find left in SuiteCRM's legacy folder by the settings script: the names, if any. */
+    public function leftByTheSettingsScript(): string
+    {
+        return trim(Docker::exec($this->containerId, ['find', self::WEBROOT . '/public/legacy', '-name', 'konnek_settings_*']));
+    }
 
     /** Where this host reaches SuiteCRM, and where SuiteCRM says it is. */
     public function url(): string
@@ -60,21 +74,8 @@ final class SuiteCrm
      */
     public function installAddOn(string $zip): void
     {
-        $admin = new Client(['base_uri' => $this->url, 'cookies' => true, 'headers' => ['Referer' => $this->url . '/']]);
-        $moduleLoader = '/legacy/index.php?module=Administration&view=module&action=UpgradeWizard';
-
-        $admin->get('/legacy/index.php?action=Login&module=Users');
-        $admin->post('/legacy/index.php', ['form_params' => [
-            'module' => 'Users',
-            'action' => 'Authenticate',
-            'return_module' => 'Users',
-            'return_action' => 'Login',
-            'user_name' => self::ADMIN_USER,
-            'username_password' => self::ADMIN_PASSWORD,
-            'Login' => 'Log In',
-        ]]);
-
-        $uploaded = (string) $admin->post($moduleLoader, ['multipart' => [
+        $admin = $this->signIn();
+        $uploaded = (string) $admin->post(self::MODULE_LOADER, ['multipart' => [
             ['name' => 'run', 'contents' => 'upload'],
             ['name' => 'upgrade_zip_escaped', 'contents' => ''],
             ['name' => 'upgrade_zip', 'contents' => fopen($zip, 'r'), 'filename' => basename($zip)],
@@ -93,6 +94,21 @@ final class SuiteCrm
         );
 
         Docker::exec($this->containerId, ['test', '-f', self::ADD_ON_FILE]);
+    }
+
+    /**
+     * Whether the Module Loader's list of installed extensions offers Uninstall for the package of that name: SuiteCRM
+     * marks a package it can no longer uninstall (its file is gone) UNINSTALLABLE, in the second column of the row.
+     */
+    public function uninstallIsOffered(string $packageName): bool
+    {
+        $page = (string) $this->signIn()->get(self::MODULE_LOADER)->getBody();
+        preg_match("/var mti_installed_data = \[(.*?)\]\s*;/s", $page, $installed) === 1
+            || throw new \RuntimeException('the Module Loader listed no installed extensions');
+        preg_match('/\[\'' . preg_quote($packageName, '/') . "', '([^']*)'/", $installed[1], $row) === 1
+            || throw new \RuntimeException("the Module Loader does not list $packageName as installed");
+
+        return $row[1] !== 'UNINSTALLABLE';
     }
 
     /**
@@ -128,6 +144,52 @@ final class SuiteCrm
         );
 
         return $this->idIn($output);
+    }
+
+    /**
+     * A user who is no administrator and holds no role, as an administrator adds one in Admin > Users. It is gone after
+     * the test (removeWhatTheTestMade).
+     */
+    public function createUser(string $name, string $password): void
+    {
+        $this->php(
+            <<<'PHP'
+                $user = BeanFactory::newBean('Users');
+                $user->user_name = $entered['name'];
+                $user->last_name = $entered['name'];
+                $user->status = 'Active';
+                $user->is_admin = 0;
+                $user->employee_status = 'Active';
+                $user->user_hash = User::getPasswordHash($entered['password']);
+                $user->system_generated_password = 0;
+                $user->save();
+                PHP,
+            compact('name', 'password')
+        );
+    }
+
+    /** A browser's place for the administrator, or for a user createUser made. */
+    public function signedInAs(string $user, string $password): Session
+    {
+        return new Session($this->url, $user, $password);
+    }
+
+    public function administrator(): Session
+    {
+        return $this->signedInAs(self::ADMIN_USER, self::ADMIN_PASSWORD);
+    }
+
+    /** Whether SuiteCRM has been told to call the add-on after a save of a record of this module. */
+    public function watches(string $module): bool
+    {
+        $hooks = self::WEBROOT . '/public/legacy/custom/modules/' . $module . '/logic_hooks.php';
+
+        return Docker::run($this->containerId, ['grep', '-qs', 'KonnekWebhooksDispatcher', $hooks])['code'] === 0;
+    }
+
+    public function subscriptionCount(): int
+    {
+        return (int) $this->sql('SELECT COUNT(*) FROM konnek_webhook_subscriptions WHERE deleted = 0');
     }
 
     public function createLead(string $lastName, string $description = ''): string
@@ -260,6 +322,64 @@ final class SuiteCrm
         return $match[1];
     }
 
+    /**
+     * Runs one of the add-on's command line scripts as an administrator does on the server: PHP as the web server
+     * user, with these arguments, and answers its exit code and what it printed on each stream.
+     *
+     * @param list<string> $arguments
+     *
+     * @return array{code: int, output: string, error: string}
+     */
+    public function runAddOnScript(string $script, array $arguments = [], ?string $stdin = null): array
+    {
+        return Docker::run($this->containerId, ['php', self::ADD_ON_SCRIPTS . $script, ...$arguments], 'www-data', $stdin);
+    }
+
+    /** Puts a file in the container that the web server user owns, as an administrator copies one to the server. */
+    public function putFile(string $path, string $contents): void
+    {
+        Docker::exec($this->containerId, ['sh', '-c', 'cat > "$0" && chmod 644 "$0" && chown www-data "$0"', $path], 60, $contents);
+    }
+
+    public function fileContents(string $path): string
+    {
+        return Docker::exec($this->containerId, ['cat', $path]);
+    }
+
+    /** The permissions of a file as chmod writes them (600). */
+    public function fileMode(string $path): string
+    {
+        return trim(Docker::exec($this->containerId, ['stat', '-c', '%a', $path]));
+    }
+
+    /**
+     * What a browser gets for this path of the SuiteCRM site: its status and body.
+     *
+     * @return array{status: int, body: string}
+     */
+    public function webGet(string $path): array
+    {
+        $response = (new Client(['base_uri' => $this->url, 'http_errors' => false]))->get($path);
+
+        return ['status' => $response->getStatusCode(), 'body' => (string) $response->getBody()];
+    }
+
+    /**
+     * What a request gets that PHP's own web server answers, with SuiteCRM's legacy folder as its root: that server
+     * knows no .htaccess, so the script is what answers.
+     *
+     * @return array{status: int, body: string}
+     */
+    public function getFromPhpWebServer(string $path): array
+    {
+        $printed = Docker::exec($this->containerId, ['sh', '-c', implode(' ', [
+            'php -S 127.0.0.1:8081 -t ' . self::WEBROOT . '/public/legacy > /dev/null 2>&1 & server=$!;',
+            'sleep 1; curl -s -w "%{http_code}" http://127.0.0.1:8081$0; kill $server',
+        ]), $path]);
+
+        return ['status' => (int) substr($printed, -3), 'body' => substr($printed, 0, -3)];
+    }
+
     /** Stops SuiteCRM's PHP from calling exec(), as a host that disables it does; every PHP started after this. */
     public function disableExec(): void
     {
@@ -329,7 +449,8 @@ final class SuiteCrm
             'DELETE FROM konnek_webhook_subscriptions; DELETE FROM konnek_webhook_deliveries;'
             . " DELETE FROM config WHERE category = 'konnek_webhooks';"
             . ' DELETE FROM leads; DELETE FROM leads_cstm; DELETE FROM contacts; DELETE FROM contacts_cstm;'
-            . ' DELETE FROM accounts; DELETE FROM accounts_cstm; DELETE FROM accounts_contacts'
+            . ' DELETE FROM accounts; DELETE FROM accounts_cstm; DELETE FROM accounts_contacts;'
+            . " DELETE FROM users WHERE id <> '1'; DELETE FROM user_preferences WHERE assigned_user_id <> '1'"
         );
     }
 
@@ -368,6 +489,12 @@ final class SuiteCrm
             60,
             $boot . "\n" . $code
         );
+    }
+
+    /** A client signed in as the administrator, on the legacy login form. SuiteCRM refuses a page opened with no referer. */
+    private function signIn(): Client
+    {
+        return $this->administrator()->legacy();
     }
 
     /**

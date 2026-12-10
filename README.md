@@ -20,17 +20,18 @@ Requires SuiteCRM 8 (Community Edition), with PHP `curl` and `exec()` enabled.
 ## How to use it
 
 This part is for SuiteCRM administrators. You do not need to write any code. Only an administrator can install
-the add-on, test a connection and send messages again. The pictures show SuiteCRM 8.10 in English; the add-on
+the add-on, see or change subscriptions, see the deliveries, test a connection and send messages again. The pictures show SuiteCRM 8.10 in English; the add-on
 also comes with German texts.
 
 ### 1. Install the add-on
 
-1. Download **[suitecrm-webhooks.zip](https://github.com/konnekde/suitecrm-webhook-addon/releases/latest/download/suitecrm-webhooks.zip)**
-   (latest release). Older versions are on the [releases page](https://github.com/konnekde/suitecrm-webhook-addon/releases).
+1. Download **suitecrm-webhooks-X.Y.Z.zip** (X.Y.Z is the version) from the
+   [latest release](https://github.com/konnekde/suitecrm-webhook-addon/releases/latest). Older versions are on the
+   [releases page](https://github.com/konnekde/suitecrm-webhook-addon/releases).
 2. In SuiteCRM open **Admin**, then **Module Loader** (at the bottom of the Admin page, under *Admin Tools*).
    Click **Choose File**, pick the zip and click **Upload**.
 
-   ![SuiteCRM's Module Loader with suitecrm-webhooks.zip chosen, before Upload is clicked](docs/screenshots/01-module-loader-upload.png)
+   ![SuiteCRM's Module Loader with the add-on's zip chosen, before Upload is clicked](docs/screenshots/01-module-loader-upload.png)
 
 3. SuiteCRM says the file has been uploaded and lists **konnek webhooks** with two buttons, **Install** and
    **Delete Package**. Click **Install**. (**Delete Package** only removes the uploaded zip from SuiteCRM again;
@@ -84,23 +85,30 @@ the key and the signing secret only once, so open the SuiteCRM form first and pa
        Accounts each send one when you add a contact to a company.
    - **konnek address**: the address konnek showed you. It must start with `http://` or `https://`.
    - **Key** and **Signing secret**: the two other values from konnek. SuiteCRM shows them as dots and
-     keeps them encrypted.
+     keeps them encrypted. Only administrators can see or open subscriptions; no other user can, whatever role
+     they have.
    - **Active**: ticked for a new subscription. Untick it later to pause the subscription without deleting it.
 
    ![The new subscription form filled in: New leads, module Leads, events Created and Updated, the konnek address, and the key and signing secret as dots](docs/screenshots/07-subscription-form.png)
 
-3. Click **Save**. If something is missing, SuiteCRM says so under the field and keeps everything you typed:
-   *"Required."*, *"Tick at least one event."* or *"Enter the address konnek showed you, starting with http:// or https://."*
+3. Click **Save**. If something is missing, SuiteCRM says so under the field and keeps what you typed, except the key and
+   the signing secret, which you paste again: *"Required."*, *"Tick at least one event."* or *"Enter the address konnek
+   showed you, starting with http:// or https://."*
 
    The saved subscription shows its name, module, events, address and whether it is active. It never shows the
    key and the signing secret again.
 
    ![The saved subscription New leads, with its module, events and address, and the Send test message button above it](docs/screenshots/08-subscription-saved.png)
 
-4. Use **Actions** on the subscription's page to **Edit** or **Delete** it. Changes count for the next message. Back in
-   **Webhook subscriptions** the list shows all of them.
+4. Use **Actions** on the subscription's page to **Edit** or **Delete** it. Changes count for the next message.
+   The edit form never shows the key and the signing secret again: both fields are empty. **Leave them empty to keep
+   the stored values**; type into one only to replace it.
 
-   ![The Webhook subscriptions list with one subscription, New leads, for Leads with the events Created and Updated](docs/screenshots/11-subscriptions-list.png)
+   ![The edit form of the saved subscription: Key and Signing secret are empty, each with the hint "Leave empty to keep the stored value."](docs/screenshots/09-subscription-edit-form.png)
+
+   Back in **Webhook subscriptions** the list shows all of them.
+
+   ![The Webhook subscriptions list with one subscription, New leads, for Leads with the events Created and Updated](docs/screenshots/12-subscriptions-list.png)
 
 The add-on watches a module only while it has an active subscription. A module with none is not touched.
 
@@ -109,11 +117,11 @@ The add-on watches a module only while it has an active subscription. A module w
 Open the saved subscription and click **Send test message**. SuiteCRM sends one message to konnek right away
 and shows konnek's answer above the subscription.
 
-![A saved subscription after Send test message: "konnek accepted the test message."](docs/screenshots/09-test-message-accepted.png)
+![A saved subscription after Send test message: "konnek accepted the test message."](docs/screenshots/10-test-message-accepted.png)
 
 If konnek does not take it, SuiteCRM shows the reason instead. Here konnek refused the key or the signing secret:
 
-![A saved subscription after Send test message: "konnek did not accept the key or signing secret. Create new keys in konnek and paste them here."](docs/screenshots/10-test-message-refused.png)
+![A saved subscription after Send test message: "konnek did not accept the key or signing secret. Create new keys in konnek and paste them here."](docs/screenshots/11-test-message-refused.png)
 
 The test message is an ordinary message with the event `test` and no record. It is not listed in Webhook
 deliveries. The reasons you can get are the same as in [When a message fails](#7-when-a-message-fails-and-sending-it-again).
@@ -126,15 +134,15 @@ Saving a record in SuiteCRM never waits for konnek: SuiteCRM sends the message i
 
 Try it: create a lead the way you always do.
 
-![A new lead, Anna Berg, saved in SuiteCRM](docs/screenshots/12-lead-created.png)
+![A new lead, Anna Berg, saved in SuiteCRM](docs/screenshots/13-lead-created.png)
 
-Then open **Admin › konnek › Webhook deliveries**. The list shows every message, newest first, 50 to a page
+Then open **Admin › konnek › Webhook deliveries** (only administrators can see it: it names the records that were sent). The list shows every message, newest first, 50 to a page
 (**Next** and **Previous** turn the pages). Each row has the **Time**, the **Subscription**, the **Module**, the
 **Event**, the **Record** (a link to it, unless it was deleted), the **Status** and, for a failed one, the
 **Reason**. The status is **Waiting** while SuiteCRM is still sending, then **Sent** or **Failed**. **Failed** and
 **Sent** above the list show only those; **All** shows everything again.
 
-![Webhook deliveries with one message: the subscription New leads, event Created, record Anna Berg, status Sent](docs/screenshots/13-deliveries-sent.png)
+![Webhook deliveries with one message: the subscription New leads, event Created, record Anna Berg, status Sent](docs/screenshots/14-deliveries-sent.png)
 
 What each event sends:
 
@@ -174,11 +182,11 @@ itself. In the picture konnek refused the key, so the message to Tom Weber's new
 When something failed, Admin shows it next to the entry: **Webhook deliveries (1 failed)**. Reload the Admin page
 if the number is not there yet.
 
-![SuiteCRM's Admin page: the konnek section reads "Webhook deliveries (1 failed)"](docs/screenshots/14-admin-failed-count.png)
+![SuiteCRM's Admin page: the konnek section reads "Webhook deliveries (1 failed)"](docs/screenshots/15-admin-failed-count.png)
 
 Open it. The failed row says why, and has a **Send again** button.
 
-![Webhook deliveries with one Failed row and its reason, "konnek did not accept the key or signing secret. Create new keys in konnek and paste them here.", and a Send again button](docs/screenshots/15-deliveries-failed.png)
+![Webhook deliveries with one Failed row and its reason, "konnek did not accept the key or signing secret. Create new keys in konnek and paste them here.", and a Send again button](docs/screenshots/16-deliveries-failed.png)
 
 The reasons, and what to do:
 
@@ -202,11 +210,11 @@ After you fixed the cause, send the failed messages again:
 
 The list then says *"Sending again. Reload the list to see the result."* and shows the message as **Waiting**.
 
-![Webhook deliveries right after Send again: the message reads Waiting, and the list says "Sending again. Reload the list to see the result."](docs/screenshots/16-deliveries-sending-again.png)
+![Webhook deliveries right after Send again: the message reads Waiting, and the list says "Sending again. Reload the list to see the result."](docs/screenshots/17-deliveries-sending-again.png)
 
 Reload the list. When konnek takes the message, it reads **Sent**.
 
-![Webhook deliveries after the reload: all three messages read Sent](docs/screenshots/17-deliveries-sent-again.png)
+![Webhook deliveries after the reload: all three messages read Sent](docs/screenshots/18-deliveries-sent-again.png)
 
 SuiteCRM sends the oldest first, to the subscription's *current* address with its *current* key and signing
 secret, so keys you pasted in the meantime are used. It is the same message with the same `Konnek-Delivery-Id`, so a
@@ -225,22 +233,109 @@ cannot be sent again.
 A value out of range is not saved; SuiteCRM says *"Enter a whole number from 1 to 60."* (or the range of the
 setting you got wrong), and neither value is saved until both are right.
 
-![Webhook settings: wait for konnek at most 10 seconds, keep failed deliveries for 90 days, and a Save button](docs/screenshots/18-settings.png)
+![Webhook settings: wait for konnek at most 10 seconds, keep failed deliveries for 90 days, and a Save button](docs/screenshots/19-settings.png)
 
-### 9. Remove the add-on
+### 9. Update to a newer version
+
+Install the newer zip over the installed one. **Do not uninstall first.**
+
+| Way | What happens to your data | When |
+|---|---|---|
+| Install the newer zip over the old one | Kept: subscriptions, keys and the delivery list stay, and the subscriptions keep sending | Always, to update |
+| Uninstall, then install | **Deleted, and nothing can bring it back** ([see below](#11-remove-the-add-on)) | Never to update; only to remove the add-on |
+
+1. Download **suitecrm-webhooks-X.Y.Z.zip** from the [latest release](https://github.com/konnekde/suitecrm-webhook-addon/releases/latest).
+2. In **Admin › Module Loader** choose the file, click **Upload**, then **Install**, then **Commit**, as in
+   [Install the add-on](#1-install-the-add-on).
+
+SuiteCRM does not call this an update: the page says "Ready To Install", as for a first install. It treats the zip as
+an update when its version is higher than the installed one. A zip with the same or a lower version is not taken as
+an update.
+
+**Keep the file name as you downloaded it.** SuiteCRM deletes the file of the package an update replaces, by its file
+name. If the newer zip has the same file name as the installed one, SuiteCRM deletes the new file. Your data
+survives, but **konnek webhooks** can then no longer be uninstalled in the Module Loader. Releases after 1.0.0 carry
+the version in the file name, so they differ from each other. Version 1.0.0 was published as
+`suitecrm-webhooks.zip`: updating from it to a newer zip is safe, because the names differ. Do not rename a zip
+back to `suitecrm-webhooks.zip`.
+
+Want a copy of your subscriptions before you update? See [Back up and move your subscriptions](#10-back-up-and-move-your-subscriptions).
+
+### 10. Back up and move your subscriptions
+
+**Export** writes every subscription to one file. **Import** reads such a file and creates the subscriptions in the
+SuiteCRM you run it on. Use them:
+
+- **before you uninstall** the add-on, because uninstalling deletes the subscriptions ([see below](#11-remove-the-add-on));
+- **to move to a new SuiteCRM**: export on the old one, install the add-on on the new one, import there;
+- **as a backup before an update**.
+
+**The file holds your keys and signing secrets in plain text.** Export makes the file readable by its owner only and
+says so. Keep it like a password, do not mail it or put it in a ticket, and delete it when you are done.
+
+#### With the script from the release (any installed version, 1.0.0 too)
+
+Download **konnek-webhooks-settings.sh** from the [latest release](https://github.com/konnekde/suitecrm-webhook-addon/releases/latest).
+It works with every version of the add-on, including 1.0.0, which has no export of its own, because it brings the
+export and import with it. For one run it puts them into a folder with a random name in SuiteCRM, runs them as the
+user that owns SuiteCRM's files, and deletes the folder again, also when something fails. The file you export to or
+import from stays where you put it; it never goes into SuiteCRM. The add-on has to be installed in the SuiteCRM you
+export from or import into.
+
+```
+bash konnek-webhooks-settings.sh export subscriptions.json --suitecrm-root <SuiteCRM>
+bash konnek-webhooks-settings.sh import subscriptions.json --suitecrm-root <SuiteCRM>
+```
+
+`<SuiteCRM>` is the folder that holds `public/` and `bin/`; without `--suitecrm-root` it is the folder you are in.
+Run it as `root` or as the user that owns SuiteCRM's files. SuiteCRM in a Docker container? Run the script on the
+machine that has Docker and name the container; the file stays on that machine:
+
+```
+bash konnek-webhooks-settings.sh export subscriptions.json --container <container>
+bash konnek-webhooks-settings.sh import subscriptions.json --container <container>
+```
+
+(In a container the folder is `/var/www/html` unless you give `--suitecrm-root`.)
+
+#### With the scripts in the add-on (versions after 1.0.0)
+
+The same two scripts are installed with the add-on. Run them on the SuiteCRM server as the web server user (often
+`www-data`):
+
+```
+sudo -u www-data php <SuiteCRM>/public/legacy/custom/include/konnek_webhooks/export_subscriptions.php /tmp/subscriptions.json
+sudo -u www-data php <SuiteCRM>/public/legacy/custom/include/konnek_webhooks/import_subscriptions.php /tmp/subscriptions.json
+```
+
+The file belongs to the web server user, so read or copy it with `sudo`. Without a file name, export prints to the
+screen; `import_subscriptions.php -` reads the file from the standard input.
+
+#### What happens on import
+
+- Each subscription is created through SuiteCRM, so its key and signing secret are encrypted with the key of the
+  SuiteCRM you import into, and the subscription starts sending at once (if it is active).
+- A subscription that has the **same name, module and address** as one that is already there is skipped, so you can
+  run the import twice without making duplicates. A skipped subscription is not changed.
+- The delivery list is not part of the file.
+- A file this add-on did not write, or with a subscription that is not complete, is refused and nothing is created.
+  The last line tells you how many subscriptions were created and how many skipped.
+
+### 11. Remove the add-on
 
 1. Open **Admin › Module Loader**, find **konnek webhooks** in the list of installed extensions and click **Uninstall**.
 2. SuiteCRM says "Ready To Uninstall". Click **Commit**.
 
-![The Ready To Uninstall screen with the Commit and Cancel buttons](docs/screenshots/19-module-loader-uninstall.png)
+![The Ready To Uninstall screen with the Commit and Cancel buttons](docs/screenshots/20-module-loader-uninstall.png)
 
 SuiteCRM then sends no more messages. **Uninstalling deletes the add-on's data without asking**: the add-on's
 tables are removed, so every subscription (with its key and signing secret) and the whole delivery list are gone.
-Disconnect the source in konnek as well, so that its key stops working.
+Disconnect the source in konnek as well, so that its key stops working. To keep your subscriptions, export them
+first ([Back up and move your subscriptions](#10-back-up-and-move-your-subscriptions)).
 
 ## Build it yourself
 
-`bash build-suitecrm-webhooks.sh` writes `target/suitecrm-webhooks.zip`.
+`bash build-suitecrm-webhooks.sh` writes `target/suitecrm-webhooks-<version>.zip`, named after the version in `manifest.php`.
 `bash build-suitecrm-webhooks_selftest.sh` checks the build script.
 
 ## Contributing
@@ -295,7 +390,7 @@ pass, the commit messages since the last release decide the next version
 
 `main` only takes pull requests, so a release commits nothing. It writes the version and today's date
 into `suitecrm-webhooks/manifest.php` of its own checkout only, builds the zip from it, and creates the tag
-`vX.Y.Z` and a [GitHub release](https://github.com/konnekde/suitecrm-webhook-addon/releases) with the zip and
+`vX.Y.Z` and a [GitHub release](https://github.com/konnekde/suitecrm-webhook-addon/releases) with the zip `suitecrm-webhooks-X.Y.Z.zip` and
 generated release notes. The first release is `1.0.0`. In the repository `manifest.php` keeps the
 placeholder version `0.0.0`, so a zip you build yourself says `0.0.0`.
 `bash release-bump_selftest.sh` and `bash release-version_selftest.sh` check the version logic.
