@@ -1,6 +1,6 @@
 # konnek webhooks for SuiteCRM
 
-Start a konnektor in [konnek](https://konnek.tech) whenever something happens to a record in SuiteCRM.
+Start a konnektor in [konnek](https://konnek.de/en/contact/) whenever something happens to a record in SuiteCRM.
 
 The add-on watches the modules you pick (Accounts, Contacts, Leads, Cases, …) for five events:
 **created**, **updated**, **deleted**, **linked** and **unlinked**. For each one it sends a JSON
