@@ -91,7 +91,18 @@ Neither exists yet, and neither is enforced.
 
 ## Screenshots
 
-`bash make-screenshots.sh` walks a real browser through the add-on and writes `docs/screenshots/*.png`. It is not part of the default run: `phpunit.xml` lists only `tests/Integration`. The script fails when one of the 20 expected pictures is missing or empty. Commit the new pictures when a screen changes. Enforced by: `make-screenshots.sh` (the `EXPECTED` list and the size check).
+`bash make-screenshots.sh` walks a real browser through the add-on and writes `docs/screenshots/*.png`. It is not part of the default run: `phpunit.xml` lists only `tests/Integration`. The script fails when one of the 26 expected pictures is missing or empty. Commit the new pictures when a screen changes. Enforced by: `make-screenshots.sh` (the `EXPECTED` list and the size check).
+
+The walk-through, in the order of the pictures (`ScreenshotsTest` runs `tests/browser/screenshots.mjs` three times, one `PHASE` each, so that it can run commands between the browser's runs):
+
+| Pictures | Phase | What happens |
+|---|---|---|
+| 01-19 | `walk` | Install in the Module Loader, a subscription, the test message, records, a failed delivery sent again, the settings |
+| 20-22 | `walk` | Update: a zip with a higher version (`AddOnZip::builtAs('0.0.1')`) goes over the installed one |
+| 23-25 | `backup` | Between the runs, the test exports with the built `konnek-webhooks-settings.sh`, starts a second SuiteCRM with the add-on and imports twice. The browser draws what the script printed (23, 24; a terminal page, no SuiteCRM) and photographs the second SuiteCRM's subscription list (25) |
+| 26 | `uninstall` | Removal, last because the export needs the add-on installed |
+
+The terminal text is real output: only the container id and the working folder are replaced by the names an administrator types (`suitecrm`, `subscriptions.json`), and the test fails if either is still in the text. The key and signing secret values of the exported file are hidden in picture 23, and the picture says so. Review only: look at every new picture for raw CSS, test ids and secret-looking values, and at its readability at the README's width; the secret scan does not read PNG files.
 
 ## Scripts
 
