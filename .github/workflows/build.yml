@@ -1,0 +1,47 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Selftest the scripts
+        run: |
+          bash build-suitecrm-webhooks_selftest.sh
+          bash release-version_selftest.sh
+
+      - name: Build the add-on zip
+        run: bash build-suitecrm-webhooks.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: suitecrm-webhooks
+          path: target/suitecrm-webhooks.zip
+
+  # gitleaks over every commit and the working tree: this repository is public.
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan for secrets
+        run: |
+          bash scan-secrets_selftest.sh
+          bash scan-secrets.sh
+
+  # The add-on in a real SuiteCRM 8 with a MockServer standing in for konnek; only Docker is needed.
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Integration tests
+        run: bash run-integration-tests.sh

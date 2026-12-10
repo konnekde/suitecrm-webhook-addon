@@ -1,0 +1,11 @@
+#!/bin/bash
+# Git pre-commit hook: stops a commit whose staged changes contain a secret (gitleaks, via scan-secrets.sh).
+# Activate it in a clone with a symlink - not core.hooksPath, which would bypass a global hooks dispatcher:
+#   ln -sf ../../.githooks/pre-commit .git/hooks/pre-commit
+# No bypass switch of its own; git's own `git commit --no-verify` skips every hook.
+set -euo pipefail
+
+if ! "$(git rev-parse --show-toplevel)/scan-secrets.sh" --staged; then
+    echo "commit stopped: gitleaks found a secret in the staged changes" >&2
+    exit 1
+fi

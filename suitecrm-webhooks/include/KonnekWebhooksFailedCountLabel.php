@@ -1,0 +1,108 @@
+<?php
+if (!defined('sugarEntry') || !sugarEntry) {
+    die('Not A Valid Entry Point');
+}
+
+require_once 'custom/include/konnek_webhooks/KonnekWebhooksDeliveries.php';
+
+/**
+ * SuiteCRM 8's Admin page prints a card's title from its language strings and drops the link's own "additional_label",
+ * so the failed count has to be in the title's text. Each language string is cached three times, so a page load that
+ * finds another count than the last one rewrites the title and clears all three.
+ */
+final class KonnekWebhooksFailedCountLabel
+{
+    /** Not the settings' category: what that holds is what the administrator saved, and nothing else. */
+    private const CATEGORY = 'konnek_webhooks_label';
+
+    private const NAME = 'failed_count_labelled_for';
+
+    private const DIRECTORY = 'custom/Extension/modules/Administration/Ext/Language/';
+
+    /** SuiteCRM's logic hook after_entry_point, which every page, API call and background send passes. */
+    public function afterEntryPoint($event, $arguments)
+    {
+        try {
+            $this->refresh();
+        } catch (Throwable $e) {
+            $GLOBALS['log']->fatal('konnek webhooks: cannot refresh the failed count in Admin: ' . $e->getMessage());
+        }
+    }
+
+    private function refresh()
+    {
+        $failed = KonnekWebhooksDeliveries::failedCount();
+        $languages = self::languages();
+        $labelledFor = $failed . ':' . implode(',', $languages);
+        if ($labelledFor === self::labelledFor()) {
+            return;
+        }
+        require_once 'include/portability/Services/Cache/CacheManager.php';
+        foreach ($languages as $language) {
+            self::write($language, $failed);
+            LanguageManager::clearLanguageCache('Administration', $language);
+            (new CacheManager())->markAsNeedsUpdate('app-metadata-language-strings-' . $language);
+        }
+        (new Administration())->saveSetting(self::CATEGORY, self::NAME, $labelledFor);
+    }
+
+    /** Takes the count out of every language's title: the Module Loader rebuilds the strings without it. */
+    public static function removeAll()
+    {
+        array_map('unlink', glob(self::DIRECTORY . self::file('*')));
+        $db = DBManagerFactory::getInstance();
+        $db->query(
+            'DELETE FROM config WHERE category = ' . $db->quoted(self::CATEGORY)
+            . ' AND name = ' . $db->quoted(self::NAME)
+        );
+    }
+
+    /** The installed languages the add-on has texts for. */
+    private static function languages()
+    {
+        $languages = array_filter(
+            array_keys($GLOBALS['sugar_config']['languages']),
+            fn($language) => file_exists(self::DIRECTORY . $language . '.konnek_webhooks.php')
+        );
+        sort($languages);
+
+        return $languages;
+    }
+
+    private static function write($language, $failed)
+    {
+        $file = self::DIRECTORY . self::file($language);
+        if ($failed === 0) {
+            if (file_exists($file)) {
+                unlink($file);
+            }
+
+            return;
+        }
+        $written = file_put_contents(
+            $file,
+            "<?php\nif (!defined('sugarEntry') || !sugarEntry) {\n    die('Not A Valid Entry Point');\n}\n\n"
+            . "\$mod_strings['LBL_KONNEK_WEBHOOK_DELIVERIES_TITLE'] .= ' ' . "
+            . "sprintf(\$mod_strings['LBL_KONNEK_WEBHOOK_FAILED_COUNT'], $failed);\n"
+        );
+        if ($written === false) {
+            throw new RuntimeException('cannot write ' . $file);
+        }
+    }
+
+    /** The "_override" prefix makes SuiteCRM merge the file after the add-on's own texts, whose title it extends. */
+    private static function file($language)
+    {
+        return '_override_' . $language . '.konnek_webhooks_count.php';
+    }
+
+    private static function labelledFor()
+    {
+        $db = DBManagerFactory::getInstance();
+
+        return $db->getOne(
+            'SELECT value FROM config WHERE category = ' . $db->quoted(self::CATEGORY)
+            . ' AND name = ' . $db->quoted(self::NAME)
+        );
+    }
+}

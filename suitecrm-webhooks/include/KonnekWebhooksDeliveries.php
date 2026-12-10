@@ -1,0 +1,127 @@
+<?php
+if (!defined('sugarEntry') || !sugarEntry) {
+    die('Not A Valid Entry Point');
+}
+
+final class KonnekWebhooksDeliveries
+{
+    public static function markSent($deliveryId, $httpStatus)
+    {
+        $db = DBManagerFactory::getInstance();
+        $db->query(
+            "UPDATE konnek_webhook_deliveries SET status = 'sent', http_status = " . (int) $httpStatus
+            . ', sent_at = ' . $db->quoted(gmdate('Y-m-d H:i:s')) . ' WHERE id = ' . $db->quoted($deliveryId)
+        );
+    }
+
+    public static function markFailed($deliveryId, $reasonCode, $httpStatus = 0)
+    {
+        $db = DBManagerFactory::getInstance();
+        $db->query(
+            "UPDATE konnek_webhook_deliveries SET status = 'failed', reason_code = " . $db->quoted($reasonCode)
+            . ', http_status = ' . (int) $httpStatus . ' WHERE id = ' . $db->quoted($deliveryId)
+        );
+    }
+
+    /** Starts one detached process that sends these deliveries one after another; without exec() they fail at once. */
+    public static function sendInBackground(array $deliveryIds)
+    {
+        if (!function_exists('exec')) {
+            foreach ($deliveryIds as $deliveryId) {
+                self::markFailed($deliveryId, 'no_background');
+            }
+
+            return;
+        }
+        $script = __DIR__ . '/send_delivery.php';
+        exec(
+            PHP_BINDIR . '/php ' . escapeshellarg($script) . ' '
+            . implode(' ', array_map('escapeshellarg', $deliveryIds)) . ' > /dev/null 2>&1 &'
+        );
+    }
+
+    /**
+     * Sets the failed ones among these deliveries, of a subscription that still exists, back to Waiting, queued now,
+     * and answers their ids, the oldest first.
+     */
+    public static function requeue(array $deliveryIds)
+    {
+        $db = DBManagerFactory::getInstance();
+        $quoted = implode(',', array_map(array($db, 'quoted'), $deliveryIds));
+        $ids = self::failedIdsAmong(' AND d.id IN (' . $quoted . ')');
+        if ($ids) {
+            $db->query(
+                "UPDATE konnek_webhook_deliveries SET status = 'waiting', reason_code = '', http_status = 0,"
+                . ' queued_at = ' . $db->quoted(gmdate('Y-m-d H:i:s'))
+                . ' WHERE id IN (' . implode(',', array_map(array($db, 'quoted'), $ids)) . ')'
+            );
+        }
+
+        return $ids;
+    }
+
+    /** The ids of the failed deliveries whose subscription still exists, oldest first. */
+    public static function failedIds()
+    {
+        return self::failedIdsAmong('');
+    }
+
+    private static function failedIdsAmong($condition)
+    {
+        $db = DBManagerFactory::getInstance();
+        $result = $db->query(
+            'SELECT d.id FROM konnek_webhook_deliveries d'
+            . ' JOIN konnek_webhook_subscriptions s ON s.id = d.subscription_id AND s.deleted = 0'
+            . " WHERE d.deleted = 0 AND d.status = 'failed'" . $condition
+            . ' ORDER BY d.date_entered ASC, d.queued_at ASC'
+        );
+        $ids = array();
+        while ($row = $db->fetchByAssoc($result, false)) {
+            $ids[] = $row['id'];
+        }
+
+        return $ids;
+    }
+
+    public const PAGE_SIZE = 50;
+
+    /**
+     * One page of the deliveries as the list shows them, newest first; of one status, or of every status for an empty
+     * one. It holds one row more than a page when a next page exists.
+     */
+    public static function listed($status = '', $page = 0)
+    {
+        $db = DBManagerFactory::getInstance();
+        $result = $db->query(
+            'SELECT d.id, d.date_entered, d.module_name, d.event, d.record_id, d.record_name, d.status, d.reason_code,'
+            . ' d.http_status, s.name AS subscription_name, (s.id IS NOT NULL) AS subscription_exists'
+            . ' FROM konnek_webhook_deliveries d'
+            . ' LEFT JOIN konnek_webhook_subscriptions s ON s.id = d.subscription_id AND s.deleted = 0'
+            . ' WHERE d.deleted = 0' . ($status === '' ? '' : ' AND d.status = ' . $db->quoted($status))
+            . ' ORDER BY d.date_entered DESC, d.queued_at DESC'
+            . ' LIMIT ' . (self::PAGE_SIZE + 1) . ' OFFSET ' . ((int) $page * self::PAGE_SIZE)
+        );
+        $rows = array();
+        while ($row = $db->fetchByAssoc($result, false)) {
+            $rows[] = $row;
+        }
+
+        return $rows;
+    }
+
+    /** How many failed deliveries a send again would take: those of a subscription that still exists. */
+    public static function failedCount()
+    {
+        $db = DBManagerFactory::getInstance();
+        $count = $db->getOne(
+            'SELECT COUNT(*) FROM konnek_webhook_deliveries d'
+            . ' JOIN konnek_webhook_subscriptions s ON s.id = d.subscription_id AND s.deleted = 0'
+            . " WHERE d.deleted = 0 AND d.status = 'failed'"
+        );
+        if ($count === false) {
+            throw new RuntimeException('cannot count the failed deliveries: ' . $db->lastDbError());
+        }
+
+        return (int) $count;
+    }
+}
