@@ -102,12 +102,12 @@ final class KonnekWebhooksDeliveries
     public const PAGE_SIZE = 50;
 
     /**
-     * One page of the deliveries as the list shows them, newest first; of one status, or of every status for an empty
-     * one. It holds one row more than a page when a next page exists.
+     * One page of the deliveries as the list shows them, newest first; of one status and one event, where an empty one
+     * stands for every one. It holds one row more than a page when a next page exists.
      *
      * @return list<array<string, string|null>>
      */
-    public static function listed(string $status = '', int $page = 0): array
+    public static function listed(string $status = '', string $event = '', int $page = 0): array
     {
         $db = DBManagerFactory::getInstance();
         $result = $db->query(
@@ -116,6 +116,7 @@ final class KonnekWebhooksDeliveries
             . ' FROM konnek_webhook_deliveries d'
             . ' LEFT JOIN konnek_webhook_subscriptions s ON s.id = d.subscription_id AND s.deleted = 0'
             . ' WHERE d.deleted = 0' . ($status === '' ? '' : ' AND d.status = ' . $db->quoted($status))
+            . ($event === '' ? '' : ' AND d.event = ' . $db->quoted($event))
             . ' ORDER BY d.date_entered DESC, d.queued_at DESC'
             . ' LIMIT ' . (self::PAGE_SIZE + 1) . ' OFFSET ' . ($page * self::PAGE_SIZE)
         );
