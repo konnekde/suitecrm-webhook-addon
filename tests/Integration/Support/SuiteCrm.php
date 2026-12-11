@@ -306,6 +306,21 @@ final class SuiteCrm
         );
     }
 
+    /** Makes the add-on ask this MockServer, in GitHub's place, for its latest release; the test's cleanup undoes it. */
+    public function takeReleasesFrom(MockServer $gitHub): void
+    {
+        $url = $gitHub->url(MockServer::LATEST_RELEASE);
+        $this->sql("INSERT INTO config (category, name, value) VALUES ('konnek_webhooks', 'releases_url', '$url')");
+    }
+
+    /** The versions of the add-on the Module Loader lists as installed, oldest first. */
+    public function installedVersions(): string
+    {
+        return $this->sql(
+            "SELECT GROUP_CONCAT(version ORDER BY date_entered) FROM upgrade_history WHERE id_name = 'konnek_webhooks' AND status = 'installed'"
+        );
+    }
+
     /** What the subscription's Send test message button tells the admin. */
     public function sendTestMessage(string $subscriptionId): string
     {

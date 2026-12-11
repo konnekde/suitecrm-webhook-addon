@@ -10,6 +10,7 @@ require_once 'custom/include/konnek_webhooks/KonnekWebhooksAdministrator.php';
 require_once 'custom/include/konnek_webhooks/KonnekWebhooksSettings.php';
 require_once 'custom/include/konnek_webhooks/KonnekWebhooksSubscriptionForm.php';
 require_once 'custom/include/konnek_webhooks/KonnekWebhooksTestMessage.php';
+require_once 'custom/include/konnek_webhooks/KonnekWebhooksUpdate.php';
 
 class KonnekWebhookSubscriptionsController extends SugarController
 {
@@ -53,6 +54,27 @@ class KonnekWebhookSubscriptionsController extends SugarController
     {
         KonnekWebhooksAdministrator::only();
         $this->view = 'settings';
+    }
+
+    /** Asks GitHub for the latest release only when the administrator asks; the answer shows on the settings screen. */
+    public function action_check_update(): void
+    {
+        KonnekWebhooksAdministrator::only();
+        $this->view_object_map['konnek_latest'] = KonnekWebhooksUpdate::latest() ?? 'failed';
+        $this->view = 'settings';
+    }
+
+    /**
+     * Installs the version the administrator clicked when it is still GitHub's latest release and matches its
+     * checksum. The settings screen then says how it went, drawn by the code just installed.
+     */
+    public function action_update(): void
+    {
+        KonnekWebhooksAdministrator::only();
+        $clicked = $_POST['version'] ?? '';
+        $clicked = is_string($clicked) && preg_match('/^\d+\.\d+\.\d+$/', $clicked) === 1 ? $clicked : '';
+        $outcome = KonnekWebhooksUpdate::update($clicked);
+        $this->set_redirect('index.php?module=KonnekWebhookSubscriptions&action=settings&update=' . $outcome . '&version=' . $clicked);
     }
 
     /** Both values are saved, or neither: a refused save returns to the form with the values entered. */

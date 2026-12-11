@@ -21,6 +21,20 @@ How the add-on keeps its keys, its messages and SuiteCRM safe. For people and co
 | **The sender cannot be called over the web.** `send_delivery.php` answers 404 to any SAPI but `cli`. | review only |
 | **A request has a timeout.** `CURLOPT_TIMEOUT` comes from `KonnekWebhooksSettings::timeoutSeconds()`; `KonnekWebhooksSettings::errors` accepts only 1 to 60 seconds. | `DeliveryOutcomeTest` (the `'answers after 3 s, wait 1 s'` row) |
 
+## Updating the add-on
+
+The **Update** button (`KonnekWebhooksUpdate::update`) makes SuiteCRM download code from GitHub and install it.
+
+| Rule | Enforced by |
+|---|---|
+| **Only an administrator checks for or installs an update.** `action_check_update` and `action_update` start with `KonnekWebhooksAdministrator::only()`, behind the controller's `process`. | `UpdateCheckTest::testAUserWhoIsNoAdministratorCannotCheckOrUpdate` |
+| **GitHub is asked only when the administrator clicks**, never when a screen opens. | `UpdateCheckTest::testTheSettingsShowTheInstalledVersionAndNoAnswerBeforeTheCheck` |
+| **Only the version clicked is installed, and only while it is GitHub's latest release and newer than the installed one.** The download addresses come from GitHub's answer at the moment of the update, never from the form. | `UpdateRefusedTest` (rows "another version is the latest now", "the installed version is the latest") |
+| **The zip is installed only when its SHA-256 equals the one in the release's `.sha256` file**, compared with `hash_equals`; a missing file or checksum installs nothing. | `UpdateRefusedTest` (the checksum and download rows) |
+| **What the checksum does not do:** it catches a broken or swapped download, not a release published by someone who took over the GitHub account or its token, because the same account publishes the zip and its checksum. A signature with a key outside GitHub would; the maintainer chose the checksum. | review only: a decision |
+| **A request to GitHub follows redirects to `https` only** and gives up after 30 seconds. | review only |
+| **The update installs as the Module Loader does** (`PackageManager::performSetup` and `performInstall`, which runs SuiteCRM's package scan when it is switched on) and keeps one `upgrade_history` row, so that Uninstall stays offered. | `UpdateTest` |
+
 ## Secrets
 
 | Rule | Enforced by |

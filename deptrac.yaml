@@ -67,7 +67,7 @@ deptrac:
     - name: SuiteCrm
       collectors:
         - type: classNameRegex
-          value: '/^(Administration|Basic|BeanFactory|CacheManager|DBManagerFactory|LanguageManager|LoggerManager|SugarBean|SugarController|SugarView|TimeDate|User|VardefManager|ViewDetail|ViewEdit|ViewList)$/'
+          value: '/^(Administration|Basic|BeanFactory|CacheManager|DBManagerFactory|LanguageManager|LoggerManager|PackageManager|SugarBean|SugarController|SugarView|TimeDate|User|VardefManager|ViewDetail|ViewEdit|ViewList)$/'
     - name: TestTooling
       collectors:
         - type: classNameRegex
