@@ -28,56 +28,99 @@ class KonnekWebhookDeliveriesViewList extends SugarView
     public function display(): void
     {
         KonnekWebhooksPurge::run();
-        $requested = $_REQUEST['status'] ?? '';
-        $status = in_array($requested, ['failed', 'sent'], true) ? $requested : '';
+        $statuses = [];
+        foreach (['waiting', 'sent', 'failed'] as $status) {
+            $statuses[$status] = $this->plain('LBL_STATUS_' . strtoupper($status));
+        }
+        $filter = [
+            'status' => [$this->chosen('status', $statuses), $statuses],
+            'event' => [$this->chosen('event', $this->events()), $this->events()],
+        ];
         $sending = (bool) ($_REQUEST['sending'] ?? false) ? '<p id="sending_again">' . $this->label('LBL_SENDING_AGAIN') . '</p>' : '';
         $requestedPage = $_REQUEST['page'] ?? 0;
         $page = is_string($requestedPage) || is_int($requestedPage) ? max(0, (int) $requestedPage) : 0;
-        $rows = KonnekWebhooksDeliveries::listed($status, $page);
+        $rows = KonnekWebhooksDeliveries::listed($filter['status'][0], $filter['event'][0], $page);
         echo '<h2 id="deliveries_title">' . $this->label('LBL_MODULE_TITLE') . '</h2>' . $sending;
-        if ($rows === [] && $status === '') {
+        if ($rows === [] && $filter['status'][0] . $filter['event'][0] === '') {
             echo '<p id="nothing_sent">' . $this->label('LBL_NOTHING_SENT_YET') . '</p>';
 
             return;
         }
-        echo $this->filters()
+        echo $this->filters($filter)
             . '<form method="post" action="index.php"><input type="hidden" name="module" value="' . self::MODULE . '">'
             . $this->bulkButtons() . $this->table(array_slice($rows, 0, KonnekWebhooksDeliveries::PAGE_SIZE))
-            . '</form>' . $this->pager($status, $page, count($rows) > KonnekWebhooksDeliveries::PAGE_SIZE);
+            . '</form>' . $this->pager($this->query($filter), $page, count($rows) > KonnekWebhooksDeliveries::PAGE_SIZE);
     }
 
-    /** Links to the previous and the next page, which keep the status the list is filtered by. */
-    private function pager(string $status, int $page, bool $hasNext): string
+    /**
+     * The value of the request's parameter when it is one of these, or '' for every one.
+     *
+     * @param array<string, string> $allowed
+     */
+    private function chosen(string $name, array $allowed): string
+    {
+        $requested = $_REQUEST[$name] ?? '';
+
+        return is_string($requested) && isset($allowed[$requested]) ? $requested : '';
+    }
+
+    /**
+     * The chosen filter as it follows the list's address, such as "&amp;status=failed&amp;event=created".
+     *
+     * @param array<string, array{string, array<string, string>}> $filter
+     */
+    private function query(array $filter): string
+    {
+        $query = '';
+        foreach ($filter as $name => [$value]) {
+            $query .= $value === '' ? '' : '&amp;' . $name . '=' . $value;
+        }
+
+        return $query;
+    }
+
+    /** Links to the previous and the next page, which keep the filter of the list. */
+    private function pager(string $query, int $page, bool $hasNext): string
     {
         $html = '<p id="pager">';
         if ($page > 0) {
-            $html .= $this->pagerLink('previous', $status, $page - 1, 'LBL_PREVIOUS');
+            $html .= $this->pagerLink('previous', $query, $page - 1, 'LBL_PREVIOUS');
         }
         if ($hasNext) {
-            $html .= $this->pagerLink('next', $status, $page + 1, 'LBL_NEXT');
+            $html .= $this->pagerLink('next', $query, $page + 1, 'LBL_NEXT');
         }
 
         return $html . '</p>';
     }
 
-    private function pagerLink(string $direction, string $status, int $page, string $label): string
+    private function pagerLink(string $direction, string $query, int $page, string $label): string
     {
         return '<a data-pager id="pager_' . $direction . '" href="index.php?module=' . self::MODULE . '&amp;action=index'
-            . ($status === '' ? '' : '&amp;status=' . $status) . '&amp;page=' . $page . '">'
-            . $this->label($label) . '</a> ';
+            . $query . '&amp;page=' . $page . '">' . $this->label($label) . '</a> ';
     }
 
-    /** Links that show every delivery, only the failed ones, or only the sent ones. */
-    private function filters(): string
+    /**
+     * A choice of status and of event that narrows the list down, and a link back to every delivery.
+     *
+     * @param array<string, array{string, array<string, string>}> $filter
+     */
+    private function filters(array $filter): string
     {
-        $html = '<p id="filters">';
-        foreach (['' => 'LBL_FILTER_ALL', 'failed' => 'LBL_STATUS_FAILED', 'sent' => 'LBL_STATUS_SENT'] as $status => $label) {
-            $html .= '<a data-filter id="filter_' . ($status === '' ? 'all' : $status) . '" href="index.php?module='
-                . self::MODULE . '&amp;action=index' . ($status === '' ? '' : '&amp;status=' . $status) . '">'
-                . $this->label($label) . '</a> ';
+        $html = '<form id="filters" method="get" action="index.php"><p>'
+            . '<input type="hidden" name="module" value="' . self::MODULE . '"><input type="hidden" name="action" value="index">';
+        foreach ($filter as $name => [$value, $options]) {
+            $html .= '<label>' . $this->label('LBL_' . strtoupper($name)) . ' <select id="filter_' . $name . '" name="' . $name . '">'
+                . '<option value=""' . ($value === '' ? ' selected' : '') . '>' . $this->label('LBL_FILTER_ALL') . '</option>';
+            foreach ($options as $option => $text) {
+                $html .= '<option value="' . $this->e($option) . '"' . ($value === $option ? ' selected' : '') . '>'
+                    . $this->e($text) . '</option>';
+            }
+            $html .= '</select></label> ';
         }
 
-        return $html . '</p>';
+        return $html . '<button type="submit" data-button id="filter_apply">' . $this->label('LBL_FILTER') . '</button> '
+            . '<a data-filter id="filter_all" href="index.php?module=' . self::MODULE . '&amp;action=index">'
+            . $this->label('LBL_SHOW_ALL') . '</a></p></form>';
     }
 
     /** Send the ticked deliveries again, or all failed ones after asking how many that is. */
@@ -189,10 +232,16 @@ class KonnekWebhookDeliveriesViewList extends SugarView
 
     private function event(string $event): string
     {
+        return $this->events()[$event] ?? $event;
+    }
+
+    /** @return array<string, string> the events by their names, in the user's language */
+    private function events(): array
+    {
         /** @var array<string, array<string, string>> $strings */
         $strings = $GLOBALS['app_list_strings'];
 
-        return $strings['konnek_webhook_events_dom'][$event] ?? $event;
+        return $strings['konnek_webhook_events_dom'];
     }
 
     private function plain(string $label): string

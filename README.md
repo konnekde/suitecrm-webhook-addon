@@ -139,8 +139,9 @@ Try it: create a lead the way you always do.
 Then open **Admin › konnek › Webhook deliveries** (only administrators can see it: it names the records that were sent). The list shows every message, newest first, 50 to a page
 (**Next** and **Previous** turn the pages). Each row has the **Time**, the **Subscription**, the **Module**, the
 **Event**, the **Record** (a link to it, unless it was deleted), the **Status** and, for a failed one, the
-**Reason**. The status is **Waiting** while SuiteCRM is still sending, then **Sent** or **Failed**. **Failed** and
-**Sent** above the list show only those; **All** shows everything again.
+**Reason**. The status is **Waiting** while SuiteCRM is still sending, then **Sent** or **Failed**. To see fewer,
+pick a **Status**, an **Event** or both above the list and click **Filter**; for example **Failed** shows only the
+messages that failed. **Show all** shows everything again.
 
 ![Webhook deliveries with one message: the subscription New leads, event Created, record Anna Berg, status Sent](docs/screenshots/14-deliveries-sent.png)
 
