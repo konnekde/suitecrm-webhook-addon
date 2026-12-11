@@ -4,7 +4,7 @@
 # The zip lands in target/ next to this script, named after the folder and the manifest's version
 # (suitecrm-webhooks-1.0.1.zip), and its path is printed. The version is in the file name because SuiteCRM deletes
 # the previous package file by name when a newer version is installed over it: with the same name it would delete
-# the new one, and the add-on could no longer be uninstalled.
+# the new one, and the add-on could no longer be uninstalled. Its SHA-256 lands beside it (<zip>.sha256).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" &>/dev/null && pwd)"
@@ -24,6 +24,8 @@ fi
 ZIP_DIR="$SCRIPT_DIR/target"
 mkdir -p "$ZIP_DIR"
 ZIP="$(cd "$ZIP_DIR" && pwd)/$(basename "$ADDON_DIR")-$VERSION.zip"
-rm -f "$ZIP"
+rm -f "$ZIP" "$ZIP.sha256"
 (cd "$ADDON_DIR" && zip -qr "$ZIP" .)
+# The checksum the add-on's update button compares the downloaded zip with, as sha256sum prints it.
+(cd "$ZIP_DIR" && sha256sum "$(basename "$ZIP")" >"$ZIP.sha256")
 echo "$ZIP"

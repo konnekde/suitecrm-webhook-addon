@@ -101,9 +101,10 @@ jobs:
           bash build-suitecrm-webhooks.sh
           bash build-settings-script.sh
 
-      - name: Tag and publish the release with the zip and the settings script
+      # The .sha256 is what the add-on's update button checks the downloaded zip against.
+      - name: Tag and publish the release with the zip, its checksum and the settings script
         if: steps.version.outputs.bump != 'none'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
-        run: gh release create "v$VERSION" "target/suitecrm-webhooks-$VERSION.zip" target/konnek-webhooks-settings.sh --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+        run: gh release create "v$VERSION" "target/suitecrm-webhooks-$VERSION.zip" "target/suitecrm-webhooks-$VERSION.zip.sha256" target/konnek-webhooks-settings.sh --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes

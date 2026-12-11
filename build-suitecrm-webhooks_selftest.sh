@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" &>/dev/null && pwd)"
 BUILD="$SCRIPT_DIR/build-suitecrm-webhooks.sh"
 ZIPS="$SCRIPT_DIR/target"
 fixtures="$(mktemp -d)"
-trap 'rm -rf "$fixtures" "$ZIPS"/selftest_*.zip' EXIT
+trap 'rm -rf "$fixtures" "$ZIPS"/selftest_*.zip "$ZIPS"/selftest_*.zip.sha256' EXIT
 
 fail=0
 
@@ -70,6 +70,13 @@ if [ "$built" = "$(cd "$ZIPS" && pwd)/selftest_addon-2.3.4.zip" ]; then
     echo "ok: prints the zip path, named after the folder and the manifest's version"
 else
     echo "FAIL: expected the zip path on stdout, got: $built" >&2
+    fail=1
+fi
+
+if [ "$(cat "$ZIPS/selftest_addon-2.3.4.zip.sha256" 2>/dev/null)" = "$(cd "$ZIPS" && sha256sum selftest_addon-2.3.4.zip)" ]; then
+    echo "ok: the zip's SHA-256 beside it, as sha256sum prints it"
+else
+    echo "FAIL: expected selftest_addon-2.3.4.zip.sha256 with the zip's sha256sum line" >&2
     fail=1
 fi
 

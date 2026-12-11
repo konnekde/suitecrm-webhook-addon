@@ -224,7 +224,8 @@ cannot be sent again.
 
 ### 8. Settings
 
-**Admin › konnek › Webhook settings** has two settings:
+**Admin › konnek › Webhook settings** has two settings, and below them the add-on's version with a **Check for
+updates** button ([Update to a newer version](#9-update-to-a-newer-version)):
 
 - **Wait for konnek at most (seconds)**: 10 unless you change it, from 1 to 60. If konnek takes longer, the
   message is marked Failed; you can send it again.
@@ -234,16 +235,30 @@ cannot be sent again.
 A value out of range is not saved; SuiteCRM says *"Enter a whole number from 1 to 60."* (or the range of the
 setting you got wrong), and neither value is saved until both are right.
 
-![Webhook settings: wait for konnek at most 10 seconds, keep failed deliveries for 90 days, and a Save button](docs/screenshots/19-settings.png)
+![Webhook settings: wait for konnek at most 10 seconds, keep failed deliveries for 90 days, a Save button, and under Updates the installed version with a Check for updates button](docs/screenshots/19-settings.png)
 
 ### 9. Update to a newer version
 
-Install the newer zip over the installed one. **Do not uninstall first.**
+Update with the button in Webhook settings, or install the newer zip over the installed one yourself. **Do not
+uninstall first.**
 
 | Way | What happens to your data | When |
 |---|---|---|
-| Install the newer zip over the old one | Kept: subscriptions, keys and the delivery list stay, and the subscriptions keep sending | Always, to update |
+| **Update** button in Webhook settings | Kept, as with the zip below | Your server can reach github.com |
+| Install the newer zip over the old one | Kept: subscriptions, keys and the delivery list stay, and the subscriptions keep sending | Always works |
 | Uninstall, then install | **Deleted, and nothing can bring it back** ([see below](#11-remove-the-add-on)) | Never to update; only to remove the add-on |
+
+**With the button.** Open **Admin › konnek › Webhook settings**. Under **Updates** it shows the installed version.
+Click **Check for updates**: SuiteCRM asks GitHub for the latest release (only when you click) and says *"Version
+X.Y.Z is available."* with a link to what is new, or *"You have the latest version."* Click **Update to X.Y.Z**.
+SuiteCRM downloads the release's zip, checks it against the SHA-256 checksum published with the release, and installs
+it as the Module Loader would. The page then says *"Updated to X.Y.Z."* If the first number of the version changes
+(a major update, say 1.4.0 to 2.0.0), SuiteCRM asks first, because such an update may change how the add-on works:
+read what is new before you confirm. When the download fails or the zip does not match its checksum, nothing is
+installed and the page says so. Your web server must be allowed to write SuiteCRM's files, as for the Module Loader.
+After an update by the button, the Module Loader lists only the new version (no history line for the old one).
+
+**With the zip.**
 
 1. Download **suitecrm-webhooks-X.Y.Z.zip** from the [latest release](https://github.com/konnekde/suitecrm-webhook-addon/releases/latest).
 2. In **Admin › Module Loader** choose the file, click **Upload**, then **Install**, then **Commit**, as in

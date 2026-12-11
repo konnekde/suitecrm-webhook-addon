@@ -65,6 +65,48 @@ final class MockServer
         $this->api->put('/mockserver/expectation', ['json' => $expectation]);
     }
 
+    /** Where GitHub's latest release of the add-on is asked for, once SuiteCRM is told to ask here. */
+    public const LATEST_RELEASE = '/repos/konnekde/suitecrm-webhook-addon/releases/latest';
+
+    /**
+     * Answers as GitHub does for the add-on's latest release: the release, then its zip and the zip's checksum file
+     * where each is given (a file not given is not found).
+     */
+    public function servesRelease(string $version, ?string $zip = null, ?string $checksum = null): void
+    {
+        $zipName = "suitecrm-webhooks-$version.zip";
+        $files = [$zipName => $zip, "$zipName.sha256" => $checksum];
+        $assets = [];
+        foreach ($files as $name => $bytes) {
+            $assets[] = ['name' => $name, 'browser_download_url' => $this->url("/download/$name")];
+            if ($bytes !== null) {
+                $this->answersGetWith("/download/$name", 200, $bytes);
+            }
+        }
+        $this->answersGetWith(self::LATEST_RELEASE, 200, (string) json_encode([
+            'tag_name' => "v$version",
+            'html_url' => "https://github.com/konnekde/suitecrm-webhook-addon/releases/tag/v$version",
+            'assets' => $assets,
+        ]));
+    }
+
+    /**
+     * Makes it answer a GET to this path with these bytes, as GitHub answers for a release and its files.
+     *
+     * @param array<string, string> $headers
+     */
+    public function answersGetWith(string $path, int $status, string $body = '', array $headers = []): void
+    {
+        $answer = ['statusCode' => $status, 'body' => ['type' => 'BINARY', 'base64Bytes' => base64_encode($body)]];
+        foreach ($headers as $name => $value) {
+            $answer['headers'][$name] = [$value];
+        }
+        $this->api->put('/mockserver/expectation', ['json' => [
+            'httpRequest' => ['method' => 'GET', 'path' => $path],
+            'httpResponse' => $answer,
+        ]]);
+    }
+
     /**
      * What it received on this path, oldest first. A body is the bytes as they came (MockServer's parsed JSON would
      * lose the exact text a signature is made of), and a header has one value, under its lower-cased name.
