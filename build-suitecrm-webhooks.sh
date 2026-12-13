@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the SuiteCRM add-on zip that Admin -> Module Loader installs: manifest.php at the zip root.
+# Builds the SuiteCRM add-on zip that Admin -> Module Loader installs: manifest.php and the LICENSE at the zip root.
 # Usage: build-suitecrm-webhooks.sh [add-on folder]   (default: suitecrm-webhooks next to this script)
 # The zip lands in target/ next to this script, named after the folder and the manifest's version
 # (suitecrm-webhooks-1.0.1.zip), and its path is printed. The version is in the file name because SuiteCRM deletes
@@ -26,6 +26,8 @@ mkdir -p "$ZIP_DIR"
 ZIP="$(cd "$ZIP_DIR" && pwd)/$(basename "$ADDON_DIR")-$VERSION.zip"
 rm -f "$ZIP" "$ZIP.sha256"
 (cd "$ADDON_DIR" && zip -qr "$ZIP" .)
+# Not as LICENSE.txt: the Module Loader would then ask the administrator to accept it before every install.
+zip -qj "$ZIP" "$SCRIPT_DIR/LICENSE"
 # The checksum the add-on's update button compares the downloaded zip with, as sha256sum prints it.
 (cd "$ZIP_DIR" && sha256sum "$(basename "$ZIP")" >"$ZIP.sha256")
 echo "$ZIP"
