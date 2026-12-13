@@ -3,7 +3,9 @@
 # add-on in a real SuiteCRM 8 - installs it in the Module Loader, subscribes, tests, changes records, fails, sends again,
 # updates it, exports the subscriptions and imports them into a second SuiteCRM, removes it - with a MockServer standing
 # in for konnek. The PNG files land in docs/screenshots/, numbered in story order.
-# Usage: make-screenshots.sh
+# Usage: make-screenshots.sh [--suitecrm-7]
+#   --suitecrm-7   the pictures of docs/INSTALL_SUITECRM_7.md instead: the installation in a real SuiteCRM 7.15, into
+#                  docs/screenshots/suitecrm-7/
 # Only Docker is needed, as for run-integration-tests.sh, which this script runs: the same stack, started by
 # tests/Screenshots/ScreenshotsTest.php, which tests/Integration (the default PHPUnit run) does not include.
 set -euo pipefail
@@ -41,12 +43,26 @@ EXPECTED=(
     25-imported-subscriptions
     26-module-loader-uninstall
 )
+RUN=(tests/Screenshots --filter testTheBrowserWalksThroughTheAddOnAndPhotographsIt)
+if [ "${1:-}" = --suitecrm-7 ]; then
+    OUT=docs/screenshots/suitecrm-7
+    EXPECTED=(
+        00-admin-menu
+        01-module-loader-upload
+        02-module-loader-install
+        03-module-loader-commit
+        04-module-loader-installed
+        05-admin-konnek-section
+        06-subscriptions-empty
+    )
+    RUN=(--suitecrm-7 tests/Screenshots --filter testTheBrowserInstallsTheAddOnInSuiteCrm7AndPhotographsIt)
+fi
 
 # No picture of an earlier run may stand in for one this run did not take.
 mkdir -p "$OUT"
 rm -f "$OUT"/*.png
 
-bash run-integration-tests.sh tests/Screenshots
+bash run-integration-tests.sh "${RUN[@]}"
 
 missing=0
 for name in "${EXPECTED[@]}"; do

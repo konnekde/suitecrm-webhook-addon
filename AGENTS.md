@@ -44,3 +44,4 @@ Read a file when its **Read when** applies. The tool configs in the repository r
 | [docs/dev/BUILD_AND_RELEASE.md](docs/dev/BUILD_AND_RELEASE.md) | `check.sh` steps, CI jobs, PHP versions, Conventional Commits and releases, the pre-commit hook | You run the gate, edit a script or `.github/workflows/build.yml`, or commit |
 | [docs/dev/WORKFLOW.md](docs/dev/WORKFLOW.md) | Scope, planning a feature, building a slice, review interviews, hand-back | You start a feature, review code, or hand work back |
 | [README.md](README.md) | The administrator's guide, with screenshots | You change what an administrator sees; then run `bash make-screenshots.sh` |
+| [docs/INSTALL_SUITECRM_7.md](docs/INSTALL_SUITECRM_7.md) | The installation in SuiteCRM 7.15, with its own screenshots | You change the installation or the Admin entries; then run `bash make-screenshots.sh --suitecrm-7` |

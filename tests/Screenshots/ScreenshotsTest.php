@@ -45,14 +45,32 @@ final class ScreenshotsTest extends TestCase
         ];
 
         $out = dirname(__DIR__, 2) . '/docs/screenshots';
-        is_dir($out) || mkdir($out, 0o777, true);
-        $this->docker(['docker', 'build', '-q', '-t', self::IMAGE, __DIR__ . '/../browser']);
+        $this->buildBrowser();
 
         $this->browse('walk', $stack->suiteCrm, $out, [Stack::builtZip() => '', $updateZip => '']);
 
         ['terminals' => $terminals, 'newSuiteCrm' => $newSuiteCrm] = $this->moveSubscriptionsToANewSuiteCrm($stack->suiteCrm, $konnekHostAndPort);
         $this->browse('backup', $newSuiteCrm, $out, [$terminals => 'terminal']);
         $this->browse('uninstall', $stack->suiteCrm, $out);
+    }
+
+    /** The pictures of docs/INSTALL_SUITECRM_7.md: run with --suitecrm-7, which starts a SuiteCRM 7.15. */
+    public function testTheBrowserInstallsTheAddOnInSuiteCrm7AndPhotographsIt(): void
+    {
+        $this->buildBrowser();
+
+        $this->browserEnvironment = ['ADDON_ZIP' => basename(Stack::builtZip())];
+        $this->browse(
+            'suitecrm-7',
+            Stack::withoutAddOn()->suiteCrm,
+            dirname(__DIR__, 2) . '/docs/screenshots/suitecrm-7',
+            [Stack::builtZip() => '']
+        );
+    }
+
+    private function buildBrowser(): void
+    {
+        $this->docker(['docker', 'build', '-q', '-t', self::IMAGE, __DIR__ . '/../browser']);
     }
 
     /**

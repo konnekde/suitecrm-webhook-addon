@@ -4,6 +4,7 @@
 // only konnek is not real: a MockServer, which this script tells how to answer. Started by
 // tests/Screenshots/ScreenshotsTest.php, once for each PHASE, which hands it the addresses and the names of the zips.
 // The test runs konnek-webhooks-settings.sh between the phases; the terminal pictures show what it printed.
+// The phase suitecrm-7 is one of its own: the installation in a real SuiteCRM 7.15, for docs/INSTALL_SUITECRM_7.md.
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'node:fs';
 
@@ -13,6 +14,7 @@ const KONNEK_ADDRESS = process.env.KONNEK_ADDRESS;
 const ZIP = process.env.ADDON_ZIP;
 const UPDATE_ZIP = process.env.ADDON_UPDATE_ZIP;
 const PHASE = process.env.PHASE;
+const IN_SUITECRM_7 = PHASE === 'suitecrm-7';
 const OUT = 'out';
 // Made-up values; the form shows both as dots.
 const KEY = 'demo-key-for-the-screenshots';
@@ -26,8 +28,8 @@ const page = await context.newPage();
 page.setDefaultTimeout(60_000);
 // A "leave this page?" question or a confirm: answer yes, as a click on Leave would.
 page.on('dialog', (dialog) => dialog.accept());
-// SuiteCRM 8 shows its older screens in a frame of its own page.
-const screen = page.frameLocator("iframe[src*='legacy/index.php']");
+// SuiteCRM 8 shows its older screens in a frame of its own page; SuiteCRM 7 has only those screens.
+const screen = IN_SUITECRM_7 ? page : page.frameLocator("iframe[src*='legacy/index.php']");
 
 /** The browser's picture of what an administrator sees now, once the page has settled. */
 async function shot(name) {
@@ -69,18 +71,38 @@ async function until(what, check) {
 
 async function signIn() {
     await page.goto(`${CRM}/`);
+    if (IN_SUITECRM_7) {
+        await page.locator('[name=user_name]').fill('admin');
+        await page.locator('[name=username_password]').fill('Admin-password-1');
+        await page.locator('[name=Login]').click();
+        await userMenu().waitFor();
+        return;
+    }
     await page.locator('[name=username]').fill('admin');
     await page.locator('[name=password]').fill('Admin-password-1');
     await page.locator('[id=login-button]').click();
     await page.waitForURL((url) => !url.toString().includes('/Login'));
 }
 
+/** SuiteCRM 7's menu behind the person at the top right; it holds the way to Admin. */
+const userMenu = () => page.locator('.globalLinks-desktop button');
+const adminInUserMenu = () => page.locator('.globalLinks-desktop a').filter({ hasText: /^\s*Admin\s*$/ });
+
 function adminEntry(name) {
+    if (IN_SUITECRM_7) {
+        return page.locator('a.tabDetailViewDL2Link').filter({ hasText: name });
+    }
     return page.locator('[href][title]').filter({ hasText: name });
 }
 
-/** SuiteCRM 8's Admin page. It reads its texts when it starts, so a page that must show new ones is loaded afresh. */
+/** The Admin page. SuiteCRM 8's reads its texts when it starts, so a page that must show new ones is loaded afresh. */
 async function openAdmin({ afresh = false } = {}) {
+    if (IN_SUITECRM_7) {
+        await userMenu().click();
+        await adminInUserMenu().click();
+        await adminEntry('Module Loader').waitFor();
+        return;
+    }
     await page.goto(`${CRM}/#/administration`);
     if (afresh) {
         await page.reload();
@@ -169,11 +191,10 @@ async function terminalShot(name, file) {
     console.log(`  ${name}.png`);
 }
 
-/** From the install in the Module Loader to the update, with the add-on at work in between. */
-async function walk() {
+/** The install in the Module Loader, up to the konnek section it adds to Admin. */
+async function install() {
     // --- Install in the Module Loader -----------------------------------------------------------------------------
     console.log('install');
-    await signIn();
     await openFromAdmin('Module Loader');
     await screen.locator('[name=upgrade_zip]').setInputFiles(ZIP);
     await shot('01-module-loader-upload');
@@ -194,7 +215,29 @@ async function walk() {
     console.log('admin');
     await openAdmin({ afresh: true });
     await adminEntry('Webhook subscriptions').waitFor();
+    if (IN_SUITECRM_7) {
+        await adminEntry('Webhook settings').scrollIntoViewIfNeeded();
+    }
     await shot('05-admin-konnek-section');
+
+}
+
+/** The installation in SuiteCRM 7.15, from the way to Admin to the first screen of the add-on. */
+async function suiteCrm7() {
+    await signIn();
+    await userMenu().click();
+    await adminInUserMenu().waitFor();
+    await shot('00-admin-menu');
+    await install();
+    await adminEntry('Webhook subscriptions').click();
+    await screen.locator('[id=no_subscriptions]').waitFor();
+    await shot('06-subscriptions-empty');
+}
+
+/** From the install in the Module Loader to the update, with the add-on at work in between. */
+async function walk() {
+    await signIn();
+    await install();
 
     // --- A subscription -------------------------------------------------------------------------------------------
     console.log('subscription');
@@ -334,7 +377,7 @@ async function uninstall() {
     await screen.locator('[id=installed_grid] tr').filter({ hasText: 'konnek webhooks' }).waitFor({ state: 'detached' });
 }
 
-const phases = { walk, backup, uninstall };
+const phases = { walk, backup, uninstall, 'suitecrm-7': suiteCrm7 };
 if (!phases[PHASE]) {
     throw new Error(`unknown PHASE: ${PHASE}`);
 }

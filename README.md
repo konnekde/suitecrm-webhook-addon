@@ -25,6 +25,9 @@ message with the whole record to your konnek address.
 Both need PHP 8.2 or newer, with `curl` and `exec()` enabled. SuiteCRM 7.14 and older are not supported: the Module
 Loader refuses the add-on there.
 
+**SuiteCRM 7.15?** [Install the add-on in SuiteCRM 7.15](docs/INSTALL_SUITECRM_7.md) shows the installation with its own
+pictures.
+
 ## How to use it
 
 This part is for SuiteCRM administrators. You do not need to write any code. Only an administrator can install
@@ -35,6 +38,9 @@ SuiteCRM 8.10 in English; in SuiteCRM 7.15 the menu around the screens looks dif
 cards. The add-on also comes with German texts.
 
 ### 1. Install the add-on
+
+These are the steps in SuiteCRM 8. For SuiteCRM 7.15 see [its own page](docs/INSTALL_SUITECRM_7.md), then go on with
+[Create a subscription](#3-tell-suitecrm-what-to-report-create-a-subscription).
 
 1. Download **suitecrm-webhooks-X.Y.Z.zip** (X.Y.Z is the version) from the
    [latest release](https://github.com/konnekde/suitecrm-webhook-addon/releases/latest). Older versions are on the
@@ -425,6 +431,9 @@ ln -sf ../../.githooks/pre-commit .git/hooks/pre-commit
 Every push to `main` also scans for secrets, runs these tests and builds the zip on GitHub Actions; it is attached to the run as an artifact.
 
 ### Screenshots
+
+`bash make-screenshots.sh --suitecrm-7` takes the pictures of [docs/INSTALL_SUITECRM_7.md](docs/INSTALL_SUITECRM_7.md),
+in a real SuiteCRM 7.15. The rest of this section is about the pictures on this page.
 
 `bash make-screenshots.sh` takes the pictures of [How to use it](#how-to-use-it) again: a real browser (Playwright's
 Chromium, in Docker) walks through the add-on in a real SuiteCRM 8, with the same MockServer standing in for konnek,
