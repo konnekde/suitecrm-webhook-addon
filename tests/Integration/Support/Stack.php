@@ -108,7 +108,8 @@ final class Stack
             $db->getId(),
             'http://127.0.0.1:' . Docker::hostPort($suiteCrm->getId(), 80),
             self::DB_PASSWORD,
-            self::DB_NAME
+            self::DB_NAME,
+            Layout::underTest()
         );
         $crm->install($db->getAddress());
         if ($installAddOn) {

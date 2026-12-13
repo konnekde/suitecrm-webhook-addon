@@ -11,11 +11,10 @@ final class SuiteCrm
 {
     private const ADMIN_USER = 'admin';
     private const ADMIN_PASSWORD = 'Admin-password-1';
-    private const WEBROOT = '/var/www/html';
     private const WITHOUT_EXEC_INI = '/usr/local/etc/php/conf.d/zz-konnek-without-exec.ini';
-    private const ADD_ON_SCRIPTS = self::WEBROOT . '/public/legacy/custom/include/konnek_webhooks/';
-    private const MODULE_LOADER = '/legacy/index.php?module=Administration&view=module&action=UpgradeWizard';
-    private const ADD_ON_FILE = self::WEBROOT . '/public/legacy/custom/Extension/modules/Administration/Ext/Administration/konnek_webhooks.php';
+    private const ADD_ON_SCRIPTS = '/custom/include/konnek_webhooks/';
+    private const MODULE_LOADER = '/index.php?module=Administration&view=module&action=UpgradeWizard';
+    private const ADD_ON_FILE = '/custom/Extension/modules/Administration/Ext/Administration/konnek_webhooks.php';
 
     public function __construct(
         private string $containerId,
@@ -23,6 +22,7 @@ final class SuiteCrm
         private string $url,
         private string $dbPassword,
         private string $dbName,
+        private Layout $layout,
     ) {}
 
     /** The Docker container SuiteCRM runs in, as an administrator names it to docker exec. */
@@ -34,7 +34,7 @@ final class SuiteCrm
     /** What an administrator would find left in SuiteCRM's legacy folder by the settings script: the names, if any. */
     public function leftByTheSettingsScript(): string
     {
-        return trim(Docker::exec($this->containerId, ['find', self::WEBROOT . '/public/legacy', '-name', 'konnek_settings_*']));
+        return trim(Docker::exec($this->containerId, ['find', $this->layout->folder(), '-name', 'konnek_settings_*']));
     }
 
     /** Where this host reaches SuiteCRM, and where SuiteCRM says it is. */
@@ -49,23 +49,14 @@ final class SuiteCrm
         Docker::exec($this->containerId, ['sh', '-c', "echo '$address $name' >> /etc/hosts"]);
     }
 
-    /** SuiteCRM's console installer, which writes the database schema and public/legacy/config.php. */
+    /** SuiteCRM's own installer without its screens, which writes the database schema and config.php. */
     public function install(string $dbHost): void
     {
-        Docker::exec($this->containerId, [
-            'runuser', '-u', 'www-data', '--', 'php', self::WEBROOT . '/bin/console', 'suitecrm:app:install',
-            '--no-interaction',
-            '--site_username=' . self::ADMIN_USER,
-            '--site_password=' . self::ADMIN_PASSWORD,
-            '--db_username=root',
-            '--db_password=' . $this->dbPassword,
-            '--db_host=' . $dbHost,
-            '--db_name=' . $this->dbName,
-            '--site_host=' . $this->url,
-            '--demoData=no',
-            '--sys_check_option=true',
-        ], 600);
-        Docker::exec($this->containerId, ['test', '-f', self::WEBROOT . '/public/legacy/config.php']);
+        match ($this->layout) {
+            Layout::SuiteCrm7 => $this->installSilently($dbHost),
+            Layout::SuiteCrm8 => $this->installOnTheConsole($dbHost),
+        };
+        Docker::exec($this->containerId, ['grep', '-q', "'installer_locked' => true", $this->layout->folder() . '/config.php']);
     }
 
     /**
@@ -75,7 +66,7 @@ final class SuiteCrm
     public function installAddOn(string $zip): void
     {
         $admin = $this->signIn();
-        $uploaded = (string) $admin->post(self::MODULE_LOADER, ['multipart' => [
+        $uploaded = (string) $admin->post($this->layout->urlPath() . self::MODULE_LOADER, ['multipart' => [
             ['name' => 'run', 'contents' => 'upload'],
             ['name' => 'upgrade_zip_escaped', 'contents' => ''],
             ['name' => 'upgrade_zip', 'contents' => fopen($zip, 'r'), 'filename' => basename($zip)],
@@ -85,15 +76,15 @@ final class SuiteCrm
             || throw new \RuntimeException('the Module Loader did not list the uploaded package');
 
         $prepared = (string) $admin->post(
-            '/legacy/index.php?module=Administration&view=module&action=UpgradeWizard_prepare',
+            $this->layout->urlPath() . '/index.php?module=Administration&view=module&action=UpgradeWizard_prepare',
             ['form_params' => ['install_file' => $package[1], 'mode' => 'Install', 'btn_mode' => 'Install']]
         )->getBody();
         $admin->post(
-            '/legacy/index.php?module=Administration&view=module&action=UpgradeWizard_commit',
+            $this->layout->urlPath() . '/index.php?module=Administration&view=module&action=UpgradeWizard_commit',
             ['form_params' => $this->commitFormFields($prepared)]
         );
 
-        Docker::exec($this->containerId, ['test', '-f', self::ADD_ON_FILE]);
+        Docker::exec($this->containerId, ['test', '-f', $this->layout->folder() . self::ADD_ON_FILE]);
     }
 
     /**
@@ -102,7 +93,7 @@ final class SuiteCrm
      */
     public function uninstallIsOffered(string $packageName): bool
     {
-        $page = (string) $this->signIn()->get(self::MODULE_LOADER)->getBody();
+        $page = (string) $this->signIn()->get($this->layout->urlPath() . self::MODULE_LOADER)->getBody();
         preg_match("/var mti_installed_data = \[(.*?)\]\s*;/s", $page, $installed) === 1
             || throw new \RuntimeException('the Module Loader listed no installed extensions');
         preg_match('/\[\'' . preg_quote($packageName, '/') . "', '([^']*)'/", $installed[1], $row) === 1
@@ -171,7 +162,7 @@ final class SuiteCrm
     /** A browser's place for the administrator, or for a user createUser made. */
     public function signedInAs(string $user, string $password): Session
     {
-        return new Session($this->url, $user, $password);
+        return new Session($this->url, $this->layout->urlPath(), $user, $password);
     }
 
     public function administrator(): Session
@@ -182,7 +173,7 @@ final class SuiteCrm
     /** Whether SuiteCRM has been told to call the add-on after a save of a record of this module. */
     public function watches(string $module): bool
     {
-        $hooks = self::WEBROOT . '/public/legacy/custom/modules/' . $module . '/logic_hooks.php';
+        $hooks = $this->layout->folder() . '/custom/modules/' . $module . '/logic_hooks.php';
 
         return Docker::run($this->containerId, ['grep', '-qs', 'KonnekWebhooksDispatcher', $hooks])['code'] === 0;
     }
@@ -347,7 +338,7 @@ final class SuiteCrm
      */
     public function runAddOnScript(string $script, array $arguments = [], ?string $stdin = null): array
     {
-        return Docker::run($this->containerId, ['php', self::ADD_ON_SCRIPTS . $script, ...$arguments], 'www-data', $stdin);
+        return Docker::run($this->containerId, ['php', $this->layout->folder() . self::ADD_ON_SCRIPTS . $script, ...$arguments], 'www-data', $stdin);
     }
 
     /** Puts a file in the container that the web server user owns, as an administrator copies one to the server. */
@@ -368,13 +359,13 @@ final class SuiteCrm
     }
 
     /**
-     * What a browser gets for this path of the SuiteCRM site: its status and body.
+     * What a browser gets for this path of SuiteCRM's legacy folder: its status and body.
      *
      * @return array{status: int, body: string}
      */
     public function webGet(string $path): array
     {
-        $response = (new Client(['base_uri' => $this->url, 'http_errors' => false]))->get($path);
+        $response = (new Client(['base_uri' => $this->url, 'http_errors' => false]))->get($this->layout->urlPath() . $path);
 
         return ['status' => $response->getStatusCode(), 'body' => (string) $response->getBody()];
     }
@@ -388,7 +379,7 @@ final class SuiteCrm
     public function getFromPhpWebServer(string $path): array
     {
         $printed = Docker::exec($this->containerId, ['sh', '-c', implode(' ', [
-            'php -S 127.0.0.1:8081 -t ' . self::WEBROOT . '/public/legacy > /dev/null 2>&1 & server=$!;',
+            'php -S 127.0.0.1:8081 -t ' . $this->layout->folder() . ' > /dev/null 2>&1 & server=$!;',
             'sleep 1; curl -s -w "%{http_code}" http://127.0.0.1:8081$0; kill $server',
         ]), $path]);
 
@@ -488,9 +479,10 @@ final class SuiteCrm
     private function php(string $code, array $entered): string
     {
         $enteredBase64 = base64_encode(json_encode($entered, JSON_THROW_ON_ERROR));
+        $folder = $this->layout->folder();
         $boot = <<<PHP
             <?php
-            chdir('/var/www/html/public/legacy');
+            chdir('$folder');
             define('sugarEntry', true);
             require_once 'include/entryPoint.php';
             \$GLOBALS['current_user'] = BeanFactory::newBean('Users');
@@ -504,6 +496,49 @@ final class SuiteCrm
             60,
             $boot . "\n" . $code
         );
+    }
+
+    private function installOnTheConsole(string $dbHost): void
+    {
+        Docker::exec($this->containerId, [
+            'runuser', '-u', 'www-data', '--', 'php', '/var/www/html/bin/console', 'suitecrm:app:install',
+            '--no-interaction',
+            '--site_username=' . self::ADMIN_USER,
+            '--site_password=' . self::ADMIN_PASSWORD,
+            '--db_username=root',
+            '--db_password=' . $this->dbPassword,
+            '--db_host=' . $dbHost,
+            '--db_name=' . $this->dbName,
+            '--site_host=' . $this->url,
+            '--demoData=no',
+            '--sys_check_option=true',
+        ], 600);
+    }
+
+    /** SuiteCRM 7 has no console installer: install.php takes its answers from config_si.php, over HTTP. */
+    private function installSilently(string $dbHost): void
+    {
+        $answers = $this->layout->folder() . '/config_si.php';
+        $this->putFile($answers, '<?php $sugar_config_si = ' . var_export([
+            'setup_site_url' => $this->url,
+            'setup_site_admin_user_name' => self::ADMIN_USER,
+            'setup_site_admin_password' => self::ADMIN_PASSWORD,
+            'setup_system_name' => 'SuiteCRM',
+            'setup_db_type' => 'mysql',
+            'setup_db_host_name' => $dbHost,
+            'setup_db_database_name' => $this->dbName,
+            'setup_db_create_database' => true,
+            'setup_db_drop_tables' => false,
+            'setup_db_create_sugarsales_user' => false,
+            'setup_db_admin_user_name' => 'root',
+            'setup_db_admin_password' => $this->dbPassword,
+            'setup_db_sugarsales_user' => 'root',
+            'setup_db_sugarsales_password' => $this->dbPassword,
+            'demoData' => 'no',
+            'default_language' => 'en_us',
+        ], true) . ';');
+        $this->webGet('/install.php?goto=SilentInstall&cli=true');
+        Docker::exec($this->containerId, ['rm', $answers]);
     }
 
     /** A client signed in as the administrator, on the legacy login form. SuiteCRM refuses a page opened with no referer. */

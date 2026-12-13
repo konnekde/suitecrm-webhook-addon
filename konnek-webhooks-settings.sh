@@ -1,12 +1,12 @@
 #!/bin/bash
-# Exports the subscriptions of the konnek webhooks add-on from a SuiteCRM 8 into a file, or imports such a file, with
+# Exports the subscriptions of the konnek webhooks add-on from a SuiteCRM into a file, or imports such a file, with
 # any installed version of the add-on, including 1.0.0, which has no export of its own.
 # Usage: konnek-webhooks-settings.sh export|import <file> [--container NAME] [--suitecrm-root PATH]
 #   export  writes every subscription, with its key and signing secret in plain text, to <file> (mode 600)
 #   import  creates the subscriptions of <file> that SuiteCRM does not have yet: same name, module and address = same
 #   --container NAME       SuiteCRM runs in this Docker container; PHP runs inside it through docker exec
-#   --suitecrm-root PATH   the SuiteCRM 8 folder (the one holding public/ and bin/); default: /var/www/html in a
-#                          container, the current folder otherwise
+#   --suitecrm-root PATH   the SuiteCRM folder (SuiteCRM 8: the one holding public/ and bin/; SuiteCRM 7.15: the one
+#                          holding config.php); default: /var/www/html in a container, the current folder otherwise
 # It puts the add-on's own export and import PHP into a random folder of SuiteCRM, runs it there as the owner of
 # SuiteCRM's files (the web server user), and deletes the folder again, on failure too. The file never lands in
 # SuiteCRM: export prints to this script, import reads from its standard input.
@@ -87,16 +87,18 @@ parse_arguments() {
     done
 }
 
-# The folder of SuiteCRM's legacy code; fails unless it is one, and unless the add-on is installed in it.
+# The folder of SuiteCRM's legacy code: public/legacy of a SuiteCRM 8, all of a SuiteCRM 7. Fails unless it is one, and
+# unless the add-on is installed in it.
 find_legacy() {
     if [ -n "$container" ]; then
         docker inspect --format '{{.State.Running}}' "$container" >/dev/null 2>&1 || fail "container $container is not running"
         root="${root:-/var/www/html}"
     else
-        root="$(cd "${root:-.}" 2>/dev/null && pwd)" || fail "${root:-.} is not a SuiteCRM 8 folder"
+        root="$(cd "${root:-.}" 2>/dev/null && pwd)" || fail "${root:-.} is not a SuiteCRM 8 folder or a SuiteCRM 7 one"
     fi
     legacy="$root/public/legacy"
-    server_user="$(as_server stat -c %U "$legacy/config.php" 2>/dev/null)" || fail "$root is not a SuiteCRM 8 folder (it has no public/legacy/config.php)"
+    as_server test -f "$legacy/config.php" || legacy="$root"
+    server_user="$(as_server stat -c %U "$legacy/config.php" 2>/dev/null)" || fail "$root is not a SuiteCRM 8 folder (it has no public/legacy/config.php) or a SuiteCRM 7 one (no config.php)"
     as_server test -f "$legacy/$ADD_ON_MARKER" || fail "the konnek webhooks add-on is not installed in $root"
 }
 

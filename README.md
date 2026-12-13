@@ -15,13 +15,24 @@ message with the whole record to your konnek address.
   (timeout, refused, too large, unreachable, …). You can send it again with one click.
 - **Passwords stay out.** Password, encrypted and sensitive fields are never sent.
 
-Requires SuiteCRM 8 (Community Edition), with PHP `curl` and `exec()` enabled.
+## Requirements
+
+| | Supported | Tested with |
+|---|---|---|
+| **SuiteCRM 8** (Community Edition) | every version of the add-on | SuiteCRM 8.10.2 |
+| **SuiteCRM 7.15** (Community Edition) | versions of the add-on after 1.2.0 | SuiteCRM 7.15.2 |
+
+Both need PHP 8.2 or newer, with `curl` and `exec()` enabled. SuiteCRM 7.14 and older are not supported: the Module
+Loader refuses the add-on there.
 
 ## How to use it
 
 This part is for SuiteCRM administrators. You do not need to write any code. Only an administrator can install
-the add-on, see or change subscriptions, see the deliveries, test a connection and send messages again. The pictures show SuiteCRM 8.10 in English; the add-on
-also comes with German texts.
+the add-on, see or change subscriptions, see the deliveries, test a connection and send messages again.
+
+Every step is the same in SuiteCRM 8 and SuiteCRM 7.15, and so are the messages konnek gets. The pictures show
+SuiteCRM 8.10 in English; in SuiteCRM 7.15 the menu around the screens looks different, and Admin is a list instead of
+cards. The add-on also comes with German texts.
 
 ### 1. Install the add-on
 
@@ -312,7 +323,8 @@ bash konnek-webhooks-settings.sh export subscriptions.json --suitecrm-root <Suit
 bash konnek-webhooks-settings.sh import subscriptions.json --suitecrm-root <SuiteCRM>
 ```
 
-`<SuiteCRM>` is the folder that holds `public/` and `bin/`; without `--suitecrm-root` it is the folder you are in.
+`<SuiteCRM>` is the folder SuiteCRM is in; without `--suitecrm-root` it is the folder you are in. In SuiteCRM 8 that
+is the folder that holds `public/` and `bin/`, in SuiteCRM 7.15 the one that holds `config.php`.
 Run it as `root` or as the user that owns SuiteCRM's files. SuiteCRM in a Docker container? Run the script on the
 machine that has Docker and name the container; the file stays on that machine:
 
@@ -339,11 +351,18 @@ subscriptions are there.
 #### With the scripts in the add-on (versions after 1.0.0)
 
 The same two scripts are installed with the add-on. Run them on the SuiteCRM server as the web server user (often
-`www-data`):
+`www-data`). In SuiteCRM 8:
 
 ```
 sudo -u www-data php <SuiteCRM>/public/legacy/custom/include/konnek_webhooks/export_subscriptions.php /tmp/subscriptions.json
 sudo -u www-data php <SuiteCRM>/public/legacy/custom/include/konnek_webhooks/import_subscriptions.php /tmp/subscriptions.json
+```
+
+In SuiteCRM 7.15, where there is no `public/legacy`:
+
+```
+sudo -u www-data php <SuiteCRM>/custom/include/konnek_webhooks/export_subscriptions.php /tmp/subscriptions.json
+sudo -u www-data php <SuiteCRM>/custom/include/konnek_webhooks/import_subscriptions.php /tmp/subscriptions.json
 ```
 
 The file belongs to the web server user, so read or copy it with `sudo`. Without a file name, export prints to the
@@ -388,7 +407,8 @@ deptrac (module boundaries), shellcheck, the secret scan and the script selftest
 ## Tests
 
 `bash run-integration-tests.sh` installs the add-on through the Module Loader of a real SuiteCRM 8, with
-a MockServer standing in for konnek. It then checks every message the add-on sends (or must not send): the
+a MockServer standing in for konnek; `bash run-integration-tests.sh --suitecrm-7` does the same in a real
+SuiteCRM 7.15. It then checks every message the add-on sends (or must not send): the
 events, headers and signature, konnek's answers, sending again, key renewal and the test message. Only
 Docker is needed; PHPUnit and testcontainers-php run in a container of their own.
 

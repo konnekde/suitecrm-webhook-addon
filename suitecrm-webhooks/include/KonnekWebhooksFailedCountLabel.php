@@ -43,13 +43,22 @@ final class KonnekWebhooksFailedCountLabel
         if ($labelledFor === self::labelledFor()) {
             return;
         }
-        require_once 'include/portability/Services/Cache/CacheManager.php';
         foreach ($languages as $language) {
             self::write($language, $failed);
             LanguageManager::clearLanguageCache('Administration', $language);
-            (new CacheManager())->markAsNeedsUpdate('app-metadata-language-strings-' . $language);
+            self::clearCacheOfSuiteCrm8($language);
         }
         (new Administration())->saveSetting(self::CATEGORY, self::NAME, $labelledFor);
+    }
+
+    /** SuiteCRM 8's own screens cache the strings once more; SuiteCRM 7 has neither those screens nor this class. */
+    private static function clearCacheOfSuiteCrm8(string $language): void
+    {
+        if (!file_exists('include/portability/Services/Cache/CacheManager.php')) {
+            return;
+        }
+        require_once 'include/portability/Services/Cache/CacheManager.php';
+        (new CacheManager())->markAsNeedsUpdate('app-metadata-language-strings-' . $language);
     }
 
     /** Takes the count out of every language's title: the Module Loader rebuilds the strings without it. */

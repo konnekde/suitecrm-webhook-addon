@@ -61,14 +61,19 @@ jobs:
       - name: Quality gate
         run: bash check.sh
 
-  # The add-on in a real SuiteCRM 8 with a MockServer standing in for konnek; only Docker is needed.
+  # The add-on in a real SuiteCRM 8 and in a real SuiteCRM 7.15, side by side, with a MockServer standing in for
+  # konnek; only Docker is needed.
   integration:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        options: ['', '--suitecrm-7']
     steps:
       - uses: actions/checkout@v4
 
       - name: Integration tests
-        run: bash run-integration-tests.sh
+        run: bash run-integration-tests.sh ${{ matrix.options }}
 
   # Once everything above passed on main: the Conventional Commits since the last vX.Y.Z tag decide the
   # next semver (BREAKING -> major, feat -> minor, fix -> patch, anything else -> no release). main only

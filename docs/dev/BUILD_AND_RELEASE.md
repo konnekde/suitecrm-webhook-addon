@@ -4,14 +4,15 @@ How to run the checks, what CI runs, how commits turn into releases, and how the
 
 Only Docker is needed on the machine. The PHP tools run in a container (`tests/docker/runner`, built on `composer:2`), so nothing is installed on the host.
 
-## The two commands
+## The commands
 
 | Command | Time | What it does |
 |---|---|---|
 | `bash check.sh` | about 20 s warm | Every static check, below |
 | `bash run-integration-tests.sh` | about 1.5 min | Builds the zip, starts SuiteCRM 8.10.2 with MariaDB and MockServer, runs `tests/Integration`. Pass PHPUnit arguments to run one test: `bash run-integration-tests.sh --filter ResendTest` |
+| `bash run-integration-tests.sh --suitecrm-7` | about as long | The same in SuiteCRM 7.15.2, without the group `suitecrm-8` ([TESTING.md](TESTING.md#suitecrm-8-and-suitecrm-715)). The option comes before the PHPUnit arguments |
 
-**Run both before you push.** The full gate is cheap here, so it runs locally and again in CI.
+**Run them all before you push.** The full gate is cheap here, so it runs locally and again in CI.
 
 The first `check.sh` run builds the runner image, installs the Composer packages and downloads the SuiteCRM legacy sources into `target/suitecrm-legacy`. It reuses them while the version in `run-integration-tests.sh` (`SUITECRM_VERSION`) is unchanged. `check.sh` runs every step even when an earlier one fails, prints a summary with the seconds per step, and exits 0 only when all steps pass. To read a failure again, save the output to a file (`bash check.sh 2>&1 | tee target/check.log`) instead of running the step a second time.
 
@@ -47,7 +48,7 @@ To add a check: put the tool in `require-dev`, put its config in the repository 
 | `build` | The build, release-version, release-bump and settings-script selftests; `bash build-suitecrm-webhooks.sh` and `bash build-settings-script.sh`; uploads the zip and the settings script as an artifact | none |
 | `secrets` | `scan-secrets_selftest.sh` and `scan-secrets.sh` over the full history (`fetch-depth: 0`) | none |
 | `check` | `bash check.sh`, with `target/suitecrm-legacy` cached by the hash of `run-integration-tests.sh` | none |
-| `integration` | `bash run-integration-tests.sh` | none |
+| `integration` | `bash run-integration-tests.sh`, and beside it `bash run-integration-tests.sh --suitecrm-7` | none |
 | `release` | Decides the version, stamps it into the checkout, builds, tags and publishes through the API; commits nothing. Only on a push to `main`. | `build`, `check`, `secrets`, `integration` |
 
 A CI failure is reproduced with the same script. Push, then check the run and fix what it reports.
@@ -60,7 +61,7 @@ A CI failure is reproduced with the same script. Push, then check the run and fi
 | Highest version analysed | PHP 8.4 | `phpstan.neon`: `phpVersion: max: 80499` |
 | Dev tools and tests | Newer than the floor | `composer.json`: `config.platform.php` is `8.3.0`; the test SuiteCRM image is `php:8.3-apache` |
 
-The lint proves syntax on 8.2 only. The integration suite runs on PHP 8.3 only. A library function newer than 8.2 is review only.
+The lint proves syntax on 8.2 only. The integration suite runs on PHP 8.3 only, for SuiteCRM 8 and 7.15 alike. SuiteCRM 7.15 itself also runs on PHP 8.1; the add-on does not. A library function newer than 8.2 is review only.
 
 Raise the floor when SuiteCRM drops 8.2. Change `composer.json`, the lint image in `check.sh`, `phpstan.neon` and the fixer's migration set in one commit.
 

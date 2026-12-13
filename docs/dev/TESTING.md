@@ -7,6 +7,7 @@ How tests are written and run here, and what is not tested yet. For people and c
 | Suite | Where | What it proves | Run with |
 |---|---|---|---|
 | Integration | `tests/Integration/` | The add-on, installed from the built zip through the Module Loader of a real SuiteCRM 8.10, sends what it must (and nothing else) to a MockServer standing in for konnek | `bash run-integration-tests.sh` (about 1.5 minutes) |
+| Integration, SuiteCRM 7.15 | the same tests | The same, in a real SuiteCRM 7.15 | `bash run-integration-tests.sh --suitecrm-7` |
 | Screenshots | `tests/Screenshots/`, `tests/browser/` | The pictures in the README match the screens | `bash make-screenshots.sh` |
 | Script selftests | `*_selftest.sh` | The shell scripts do what their header says | `bash check.sh`, step "script selftests" |
 
@@ -36,6 +37,18 @@ Only Docker is needed on the machine. PHPUnit and testcontainers-php run in a co
 | A container waits for a log line, never for a port. `Stack` uses `WaitForLog('started on port: 1080')` and `WaitForLog('resuming normal operations')`. | review only |
 | Wait for an outcome, not for time. Use `awaitDelivery`, `awaitNoSendInTheBackground`. A fixed sleep is allowed only to cross a clock boundary SuiteCRM reads (`aSecondPasses()`). | review only |
 | The test runner has `failOnWarning` and `failOnRisky`: a warning or a test with no assertion fails the run. | `phpunit.xml`: `failOnWarning="true" failOnRisky="true"` |
+
+## SuiteCRM 8 and SuiteCRM 7.15
+
+One suite runs in both. SuiteCRM 8 carries the code the add-on is installed into in `public/legacy`; in SuiteCRM 7.15 that code is the whole web root.
+
+| Rule | Enforced by |
+|---|---|
+| A test names no `public/legacy` and no `/legacy/`. `tests/Integration/Support/Layout.php` knows the folder and the address of each version. | the `--suitecrm-7` run fails |
+| A test of something only SuiteCRM 8 has is in `#[Group('suitecrm-8')]`, which the `--suitecrm-7` run leaves out: the GraphQL API, and release 1.0.0 of the add-on, whose manifest takes SuiteCRM 8 only. Nothing else belongs there: a test that fails in 7.15 shows a bug. | review only |
+| A call to something SuiteCRM 7.15 does not have is guarded (`KonnekWebhooksFailedCountLabel::clearCacheOfSuiteCrm8`). PHPStan reads the SuiteCRM 8 sources only, so it does not see such a call. | the `--suitecrm-7` run |
+
+The screenshots are of SuiteCRM 8 only.
 
 ## Writing a test
 
