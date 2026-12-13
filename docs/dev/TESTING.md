@@ -8,7 +8,7 @@ How tests are written and run here, and what is not tested yet. For people and c
 |---|---|---|---|
 | Integration | `tests/Integration/` | The add-on, installed from the built zip through the Module Loader of a real SuiteCRM 8.10, sends what it must (and nothing else) to a MockServer standing in for konnek | `bash run-integration-tests.sh` (about 1.5 minutes) |
 | Integration, SuiteCRM 7.15 | the same tests | The same, in a real SuiteCRM 7.15 | `bash run-integration-tests.sh --suitecrm-7` |
-| Screenshots | `tests/Screenshots/`, `tests/browser/` | The pictures in the README match the screens | `bash make-screenshots.sh` |
+| Screenshots | `tests/Screenshots/`, `tests/browser/` | The pictures in the README and in `docs/INSTALL_SUITECRM_7.md` match the screens | `bash make-screenshots.sh`, `bash make-screenshots.sh --suitecrm-7` |
 | Script selftests | `*_selftest.sh` | The shell scripts do what their header says | `bash check.sh`, step "script selftests" |
 
 There is no unit suite. The integration suite is the safety net for every change today.
@@ -48,7 +48,7 @@ One suite runs in both. SuiteCRM 8 carries the code the add-on is installed into
 | A test of something only SuiteCRM 8 has is in `#[Group('suitecrm-8')]`, which the `--suitecrm-7` run leaves out: the GraphQL API, and release 1.0.0 of the add-on, whose manifest takes SuiteCRM 8 only. Nothing else belongs there: a test that fails in 7.15 shows a bug. | review only |
 | A call to something SuiteCRM 7.15 does not have is guarded (`KonnekWebhooksFailedCountLabel::clearCacheOfSuiteCrm8`). PHPStan reads the SuiteCRM 8 sources only, so it does not see such a call. | the `--suitecrm-7` run |
 
-The screenshots are of SuiteCRM 8 only.
+The README's pictures show SuiteCRM 8; `docs/INSTALL_SUITECRM_7.md` has its own ([Screenshots](#screenshots)).
 
 ## Writing a test
 
@@ -114,6 +114,8 @@ The walk-through, in the order of the pictures (`ScreenshotsTest` runs `tests/br
 | 20-22 | `walk` | Update: a zip with a higher version (`AddOnZip::builtAs('0.0.1')`) goes over the installed one |
 | 23-25 | `backup` | Between the runs, the test exports with the built `konnek-webhooks-settings.sh`, starts a second SuiteCRM with the add-on and imports twice. The browser draws what the script printed (23, 24; a terminal page, no SuiteCRM) and photographs the second SuiteCRM's subscription list (25) |
 | 26 | `uninstall` | Removal, last because the export needs the add-on installed |
+
+`bash make-screenshots.sh --suitecrm-7` writes `docs/screenshots/suitecrm-7/*.png` (7 pictures, its own `EXPECTED` list): the phase `suitecrm-7` of the same `screenshots.mjs`, which shares the install steps with `walk` and adds the way to Admin (00) and the empty subscription list (06).
 
 The terminal text is real output: only the container id and the working folder are replaced by the names an administrator types (`suitecrm`, `subscriptions.json`), and the test fails if either is still in the text. The key and signing secret values of the exported file are hidden in picture 23, and the picture says so. Review only: look at every new picture for raw CSS, test ids and secret-looking values, and at its readability at the README's width; the secret scan does not read PNG files.
 
