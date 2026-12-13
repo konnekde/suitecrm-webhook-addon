@@ -8,7 +8,7 @@ For SuiteCRM administrators. You do not need to write any code. SuiteCRM 8? Use 
 | You need | Why |
 |---|---|
 | **SuiteCRM 7.15** (Community Edition) | The Module Loader refuses the add-on in SuiteCRM 7.14 and older. Tested with 7.15.2. |
-| **A version of the add-on after 1.2.0** | Versions up to 1.2.0 install in SuiteCRM 8 only. |
+| **Version 1.4.0 of the add-on or newer** | Older versions install in SuiteCRM 8 only. |
 | **PHP 8.2 or newer** | SuiteCRM 7.15 also runs on PHP 8.1; the add-on does not. |
 | **PHP `curl` and `exec()` enabled** | The add-on sends its messages with `curl`, in a process of their own that `exec()` starts. |
 | **An administrator's login** | Only an administrator can install and use the add-on. |
@@ -55,7 +55,7 @@ Not sure about PHP? Ask whoever runs your SuiteCRM.
 
 | What happens | Why |
 |---|---|
-| After **Upload**, the add-on is not in the lower list | This SuiteCRM is older than 7.15, or the zip is version 1.2.0 or older. |
+| After **Upload**, the add-on is not in the lower list | This SuiteCRM is older than 7.15, or the zip is older than version 1.4.0. |
 | Messages stay **Failed** with *"SuiteCRM could not send this message in the background."* | PHP may not use `exec()`. Ask whoever runs your SuiteCRM. |
 
 ## What next

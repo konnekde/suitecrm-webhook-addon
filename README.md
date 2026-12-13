@@ -20,7 +20,7 @@ message with the whole record to your konnek address.
 | | Supported | Tested with |
 |---|---|---|
 | **SuiteCRM 8** (Community Edition) | every version of the add-on | SuiteCRM 8.10.2 |
-| **SuiteCRM 7.15** (Community Edition) | versions of the add-on after 1.2.0 | SuiteCRM 7.15.2 |
+| **SuiteCRM 7.15** (Community Edition) | version 1.4.0 of the add-on or newer | SuiteCRM 7.15.2 |
 
 Both need PHP 8.2 or newer, with `curl` and `exec()` enabled. SuiteCRM 7.14 and older are not supported: the Module
 Loader refuses the add-on there.
