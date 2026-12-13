@@ -95,7 +95,7 @@ A rule that is broken is fixed in the code. There is no ignore comment, no basel
 | **Liskov.** A class that extends SuiteCRM's (`Basic`, `SugarController`, `SugarView`) keeps the parent's method signatures and contract. | integration tests (a broken override fails the run) |
 | **Interface segregation, open/closed.** Add an interface when two production classes implement it. With one implementation, use the class. | review only: no tool counts implementations (see the open question in [MODULES.md](MODULES.md#open-questions)) |
 | **Validation placement.** A controller reads the request and checks its shape. A rule about the data itself (an address starts with `http://` or `https://`) lives in the class that owns the data, as in `KonnekWebhooksSubscriptionForm::errors`. | `deptrac.yaml`: core has no edge to `RequestInput`; the rest is review only |
-| **Dependencies.** The add-on has no runtime dependencies. Do not add one. | `composer.json` `require` holds only `php`; the zip is the folder `suitecrm-webhooks/` (`build-suitecrm-webhooks.sh`) |
+| **Dependencies.** The add-on has no runtime dependencies. Do not add one. | `composer.json` `require` holds only `php`; the zip is the folder `suitecrm-webhooks/` and the `LICENSE` (`build-suitecrm-webhooks.sh`) |
 
 ## Refactoring
 

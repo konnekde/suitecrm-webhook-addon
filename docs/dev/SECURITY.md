@@ -70,7 +70,7 @@ The **Update** button (`KonnekWebhooksUpdate::update`) makes SuiteCRM download c
 
 | Rule | Enforced by |
 |---|---|
-| The add-on has no runtime dependency. The zip holds `suitecrm-webhooks/` and no `vendor/`. | `composer.json` `require` holds only `php`; `build-suitecrm-webhooks.sh` zips that folder |
+| The add-on has no runtime dependency. The zip holds `suitecrm-webhooks/`, the `LICENSE` and no `vendor/`. | `composer.json` `require` holds only `php`; `build-suitecrm-webhooks.sh` zips that folder and the `LICENSE` |
 | No installed dev package has a known advisory. | `check.sh` step "composer audit": `composer audit --locked` |
 | The manifest is valid and the lock file matches. | `check.sh` step "composer validate --strict" |
 | `testcontainers/testcontainers` is pinned to an exact version because the package is young. | `composer.json`: `"testcontainers/testcontainers": "0.2.0"` |

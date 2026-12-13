@@ -15,7 +15,7 @@ final class AddOnZip
         $checkout = dirname(__DIR__, 3);
         $copy = sys_get_temp_dir() . '/addon-' . $version . '-' . bin2hex(random_bytes(4));
         mkdir($copy);
-        foreach (['build-suitecrm-webhooks.sh', 'suitecrm-webhooks'] as $item) {
+        foreach (['build-suitecrm-webhooks.sh', 'LICENSE', 'suitecrm-webhooks'] as $item) {
             self::printedBy(['cp', '-r', "$checkout/$item", "$copy/$item"]);
         }
         $manifest = "$copy/suitecrm-webhooks/manifest.php";

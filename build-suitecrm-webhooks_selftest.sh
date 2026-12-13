@@ -1,7 +1,8 @@
 #!/bin/bash
 # Pure-bash self-check for build-suitecrm-webhooks.sh: it refuses an add-on without manifest.php or without a
-# version in it, and zips one with both so manifest.php sits at the zip root, in a zip named after the folder and
-# the manifest's version. No Maven, no SuiteCRM. The zips land in target/ next to this script and are removed on exit.
+# version in it, and zips one with both so manifest.php and the LICENSE sit at the zip root, in a zip named after the
+# folder and the manifest's version. No Maven, no SuiteCRM. The zips land in target/ next to this script and are
+# removed on exit.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" &>/dev/null && pwd)"
@@ -56,6 +57,13 @@ if grep -qxF 'manifest.php' <<<"$entries"; then
     echo "ok: manifest.php at the zip root"
 else
     echo "FAIL: manifest.php not at the zip root, entries: $entries" >&2
+    fail=1
+fi
+
+if unzip -p "$ZIPS/selftest_addon-2.3.4.zip" LICENSE 2>/dev/null | cmp -s - "$SCRIPT_DIR/LICENSE"; then
+    echo "ok: this repository's LICENSE at the zip root"
+else
+    echo "FAIL: this repository's LICENSE not at the zip root, entries: $entries" >&2
     fail=1
 fi
 
