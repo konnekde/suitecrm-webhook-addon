@@ -6,6 +6,7 @@ namespace Konnek\WebhookAddon\Tests\Integration;
 
 use Konnek\WebhookAddon\Tests\Integration\Support\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * What an administrator's saves do, on the edit form and over GraphQL: the form never gives back the stored key and
@@ -93,6 +94,24 @@ final class SubscriptionFormTest extends WebhookTestCase
         return ['no key' => ['key_value'], 'no signing secret' => ['signing_secret']];
     }
 
+    public function testAnAdministratorCreatesASubscriptionThroughTheForm(): void
+    {
+        $this->admin->legacyPost($this->form(['module_name' => 'Calls']));
+
+        self::assertSame(2, $this->suiteCrm->subscriptionCount());
+        self::assertTrue($this->suiteCrm->watches('Calls'));
+    }
+
+    #[DataProvider('savesToRefuse')]
+    public function testAnAdministratorsInvalidSaveThroughTheFormIsRefused(string $address, string $events): void
+    {
+        $this->admin->legacyPost($this->form(['module_name' => 'Meetings', 'address' => $address, 'events' => $events === '[]' ? '' : ['created']]));
+
+        self::assertSame(1, $this->suiteCrm->subscriptionCount());
+        self::assertFalse($this->suiteCrm->watches('Meetings'));
+    }
+
+    #[Group('suitecrm-8')]
     public function testAnAdministratorCreatesASubscriptionThroughGraphQl(): void
     {
         $saved = $this->admin->graphql($this->save('Calls', 'http://konnek.invalid/x', '["created"]'));
@@ -102,6 +121,7 @@ final class SubscriptionFormTest extends WebhookTestCase
         self::assertTrue($this->suiteCrm->watches('Calls'));
     }
 
+    #[Group('suitecrm-8')]
     #[DataProvider('savesToRefuse')]
     public function testAnAdministratorsInvalidSaveThroughGraphQlIsRefused(string $address, string $events): void
     {
@@ -130,7 +150,7 @@ final class SubscriptionFormTest extends WebhookTestCase
     /**
      * What the edit form sends.
      *
-     * @param array<string, string> $changes
+     * @param array<string, string|list<string>> $changes
      *
      * @return array<string, string|list<string>>
      */

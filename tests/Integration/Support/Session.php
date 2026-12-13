@@ -14,8 +14,12 @@ final class Session
     private ?Client $api = null;
     private CookieJar $apiCookies;
 
-    public function __construct(private string $url, private string $user, private string $password)
-    {
+    public function __construct(
+        private string $url,
+        private string $legacyPath,
+        private string $user,
+        private string $password,
+    ) {
         $this->apiCookies = new CookieJar();
     }
 
@@ -30,8 +34,8 @@ final class Session
             'cookies' => true,
             'headers' => ['Referer' => $this->url . '/'],
         ]);
-        $client->get('/legacy/index.php?action=Login&module=Users');
-        $client->post('/legacy/index.php', ['form_params' => [
+        $client->get($this->legacyPath . '/index.php?action=Login&module=Users');
+        $client->post($this->legacyPath . '/index.php', ['form_params' => [
             'module' => 'Users',
             'action' => 'Authenticate',
             'return_module' => 'Users',
@@ -51,7 +55,7 @@ final class Session
      */
     public function legacyGet(string $path): array
     {
-        $response = $this->legacy()->get('/legacy/index.php?' . $path);
+        $response = $this->legacy()->get($this->legacyPath . '/index.php?' . $path);
 
         return ['status' => $response->getStatusCode(), 'body' => (string) $response->getBody()];
     }
@@ -65,7 +69,7 @@ final class Session
      */
     public function legacyPost(array $form): array
     {
-        $response = $this->legacy()->post('/legacy/index.php', ['form_params' => $form]);
+        $response = $this->legacy()->post($this->legacyPath . '/index.php', ['form_params' => $form]);
 
         return ['status' => $response->getStatusCode(), 'body' => (string) $response->getBody()];
     }

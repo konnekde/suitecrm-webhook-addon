@@ -1,6 +1,6 @@
 {
     "name": "konnek/suitecrm-webhook-addon",
-    "description": "The konnek webhooks add-on for SuiteCRM 8: its integration tests and quality gate (dev dependencies only)",
+    "description": "The konnek webhooks add-on for SuiteCRM 8 and 7.15: its integration tests and quality gate (dev dependencies only)",
     "type": "project",
     "license": "Apache-2.0",
     "require": {

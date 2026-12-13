@@ -182,7 +182,7 @@ final class SubscriptionBackupTest extends WebhookTestCase
     {
         $this->subscribeTo('Leads', ['created']);
 
-        $response = $this->suiteCrm->webGet('/legacy/custom/include/konnek_webhooks/' . $script);
+        $response = $this->suiteCrm->webGet('/custom/include/konnek_webhooks/' . $script);
 
         self::assertSame(403, $response['status']);
         self::assertStringNotContainsString(self::KEY, $response['body']);

@@ -6,6 +6,7 @@ namespace Konnek\WebhookAddon\Tests\Integration;
 
 use GuzzleHttp\Client;
 use Konnek\WebhookAddon\Tests\Integration\Support\Stack;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Process\Process;
 
 /**
@@ -27,6 +28,8 @@ final class SettingsScriptTest extends WebhookTestCase
         parent::tearDown();
     }
 
+    /** Version 1.0.0 installs in SuiteCRM 8 only. */
+    #[Group('suitecrm-8')]
     public function testSubscriptionsOfAnInstalledVersion100MoveToTheCurrentAddOnAndSendSigned(): void
     {
         $old = Stack::ownWithoutAddOn()->suiteCrm;
@@ -54,6 +57,20 @@ final class SettingsScriptTest extends WebhookTestCase
         [$request] = $this->konnek->received(self::PATH);
         self::assertSame('Bearer ' . self::KEY, $request['headers']['authorization']);
         $this->assertSignedWith($request, self::SECRET);
+    }
+
+    public function testAnExportedSubscriptionIsImportedAgainAfterItWasLost(): void
+    {
+        $this->file = sys_get_temp_dir() . '/' . bin2hex(random_bytes(4)) . '.json';
+        $this->subscribeTo('Leads', ['created']);
+
+        $exported = $this->settingsScript('export', $this->file, $this->suiteCrm->containerId());
+        $this->suiteCrm->sql('DELETE FROM konnek_webhook_subscriptions');
+        $imported = $this->settingsScript('import', $this->file, $this->suiteCrm->containerId());
+
+        self::assertSame(0, $exported['code'], $exported['error']);
+        self::assertSame(['code' => 0, 'output' => "created 1, skipped 0\n", 'error' => ''], $imported);
+        self::assertSame('', $this->suiteCrm->leftByTheSettingsScript());
     }
 
     public function testAFailingImportLeavesNothingInSuiteCrm(): void

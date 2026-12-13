@@ -94,6 +94,12 @@ expect "import prints what the PHP printed" test "$printed" = "created 0, skippe
 expect "import hands the file over on the standard input" cmp -s "$fixtures/in.json" "$FAKE_PHP_STDIN"
 expect "import leaves nothing in SuiteCRM" test -z "$(find "$legacy" -name 'konnek_settings_*')"
 
+# SuiteCRM 7: the folder itself holds what SuiteCRM 8 keeps in public/legacy.
+run_settings export "$fixtures/out7.json" --suitecrm-root "$legacy"
+expect "export from a SuiteCRM 7 folder succeeds" test "$status" -eq 0
+expect "export from a SuiteCRM 7 folder runs the PHP in that folder" grep -q "^$legacy/custom/include/konnek_settings_[0-9a-f]\{16\}/export_subscriptions.php\$" "$FAKE_PHP_LOG"
+expect "export leaves nothing in SuiteCRM 7" test -z "$(find "$legacy" -name 'konnek_settings_*')"
+
 run_settings import "$fixtures/missing.json" --suitecrm-root "$root"
 expect "import of a file that is not there -> exit 1" test "$status" -eq 1
 expect "import of a file that is not there -> a message" grep -q 'cannot read' "$fixtures/printed"

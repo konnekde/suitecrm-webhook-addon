@@ -6,6 +6,7 @@ namespace Konnek\WebhookAddon\Tests\Integration;
 
 use Konnek\WebhookAddon\Tests\Integration\Support\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Who may see and change deliveries: an administrator only. A delivery names its subscription and the record it
@@ -75,6 +76,7 @@ final class DeliveryAccessTest extends WebhookTestCase
         );
     }
 
+    #[Group('suitecrm-8')]
     public function testAUserWhoIsNoAdministratorListsNoDeliveryThroughGraphQl(): void
     {
         $list = $this->user->graphql('query { recordList(module:"' . self::MODULE . '", limit: 10) { records } }');
@@ -82,6 +84,7 @@ final class DeliveryAccessTest extends WebhookTestCase
         $this->assertNoDeliveryData($list['body']);
     }
 
+    #[Group('suitecrm-8')]
     public function testAUserWhoIsNoAdministratorGetsNoDeliveryFromGraphQlEither(): void
     {
         $record = $this->user->graphql('query { record(module:"' . self::MODULE . '", record:"' . $this->deliveryId . '") { attributes } }');
@@ -90,6 +93,7 @@ final class DeliveryAccessTest extends WebhookTestCase
         self::assertStringContainsString('"errors"', $record['body']);
     }
 
+    #[Group('suitecrm-8')]
     public function testAUserWhoIsNoAdministratorChangesNoDeliveryThroughGraphQl(): void
     {
         $this->user->graphql(

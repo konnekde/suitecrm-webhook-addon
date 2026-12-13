@@ -50,7 +50,7 @@ These names cannot change, because SuiteCRM derives behavior from them.
 | Logic hook entry `[order, label, file, class, method]` | `KonnekWebhooksHookRegistry::entry` | SuiteCRM calls it by name |
 | Files copied to `custom/include/konnek_webhooks/` | `manifest.php` `installdefs.copy` | Every `require_once 'custom/include/konnek_webhooks/X.php'` depends on it |
 
-Enforced by: `bash run-integration-tests.sh` installs the built zip through the Module Loader of a real SuiteCRM 8, so a renamed class or path fails there.
+Enforced by: `bash run-integration-tests.sh` installs the built zip through the Module Loader of a real SuiteCRM 8 (and, with `--suitecrm-7`, 7.15), so a renamed class or path fails there.
 
 ## Where new code goes
 

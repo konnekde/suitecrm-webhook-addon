@@ -1,6 +1,6 @@
 # How to work here
 
-Rules for people and coding agents working on the konnek webhooks add-on for SuiteCRM 8 (PHP 8.2 or newer). Humans read the user guide in [README.md](README.md). This file and `docs/dev/` are the engineering rules. Every rule says which tool enforces it, or "review only" and why.
+Rules for people and coding agents working on the konnek webhooks add-on for SuiteCRM 8 and 7.15 (PHP 8.2 or newer). Humans read the user guide in [README.md](README.md). This file and `docs/dev/` are the engineering rules. Every rule says which tool enforces it, or "review only" and why.
 
 **Do what was asked, no narrower and no wider.**
 - Do not shrink the request and hand back a partial job as complete.
@@ -23,7 +23,7 @@ Rules for people and coding agents working on the konnek webhooks add-on for Sui
 **Test first, one use case per cycle.** Write the test, watch it fail for the expected reason, write the least code to pass, then remove what the test does not need. Every change comes with tests. Today the integration suite is the safety net.
 
 **Verify before you say it is done.**
-- Run `bash check.sh` (about 20 s) and `bash run-integration-tests.sh` (about 1.5 min) before you push. Only Docker is needed.
+- Run `bash check.sh` (about 20 s), `bash run-integration-tests.sh` (about 1.5 min) and `bash run-integration-tests.sh --suitecrm-7` (the same tests in SuiteCRM 7.15) before you push. Only Docker is needed.
 - A failing check is fixed in the code. Never add an ignore comment, a baseline or an ignore list: `check.sh` rejects them.
 - Report outcomes as they are: a failing gate with its output, a skipped step by name.
 

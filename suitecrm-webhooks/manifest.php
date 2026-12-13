@@ -2,7 +2,7 @@
 
 $manifest = [
     'acceptable_sugar_flavors' => ['CE'],
-    'acceptable_suitecrm_versions' => ['regex_matches' => ['^8\.']],
+    'acceptable_suitecrm_versions' => ['regex_matches' => ['^7\.15\.', '^8\.']],
     'author' => 'konnek',
     // The style works around SuiteCRM's Module Loader template and theme: the grid of uploaded packages writes this
     // description as HTML. Its Install button is a submit and its Delete Package button a plain button, which the

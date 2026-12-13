@@ -6,6 +6,7 @@ namespace Konnek\WebhookAddon\Tests\Integration;
 
 use Konnek\WebhookAddon\Tests\Integration\Support\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Who may see and change subscriptions: an administrator only. A subscription holds the key and the signing secret
@@ -29,6 +30,7 @@ final class SubscriptionAccessTest extends WebhookTestCase
         $this->user = $this->suiteCrm->signedInAs(self::USER, self::PASSWORD);
     }
 
+    #[Group('suitecrm-8')]
     public function testAnAdministratorListsSubscriptionsThroughGraphQl(): void
     {
         $list = $this->suiteCrm->administrator()->graphql($this->recordList());
@@ -36,6 +38,7 @@ final class SubscriptionAccessTest extends WebhookTestCase
         self::assertStringContainsString('"name":"New Leads"', $list['body']);
     }
 
+    #[Group('suitecrm-8')]
     public function testAUserWhoIsNoAdministratorListsNoSubscriptionThroughGraphQl(): void
     {
         $list = $this->user->graphql($this->recordList());
@@ -54,6 +57,7 @@ final class SubscriptionAccessTest extends WebhookTestCase
         $this->assertRefused($page['body']);
     }
 
+    #[Group('suitecrm-8')]
     public function testAUserWhoIsNoAdministratorGetsNoSubscriptionFromGraphQlEither(): void
     {
         $record = $this->user->graphql('query { record(module:"' . self::MODULE . '", record:"' . $this->subscriptionId . '") { attributes } }');
@@ -80,6 +84,7 @@ final class SubscriptionAccessTest extends WebhookTestCase
         ];
     }
 
+    #[Group('suitecrm-8')]
     public function testAUserWhoIsNoAdministratorCreatesNoSubscriptionThroughGraphQl(): void
     {
         $this->user->graphql(
@@ -97,6 +102,7 @@ final class SubscriptionAccessTest extends WebhookTestCase
         $this->assertNoSubscriptionWasMadeFor('Notes');
     }
 
+    #[Group('suitecrm-8')]
     public function testAUserWhoIsNoAdministratorChangesNoSubscriptionThroughGraphQl(): void
     {
         $this->user->graphql(
